@@ -10,6 +10,10 @@
   var VALID_SKY_PIECES = ['windmill', 'bell', 'cloud', 'tunnel'];
   var SKY_SLOTS = 3;
   var MAX_MY_FISH = 6;
+  var MAX_CAKES = 8;
+  var VALID_CAKE_SHAPES = ['round', 'heart', 'square'];
+  var VALID_PIPE_TYPES = ['swirl', 'line', 'dot'];
+  var VALID_TOPPINGS = ['strawberry', 'blueberry', 'cherry', 'blossom', 'daisy', 'sprinkles', 'candle'];
   var VALID_TIME_MODES = ['auto', 'dawn', 'day', 'sunset', 'night'];
   var VALID_HOME_OUT_TYPES = ['block', 'roof_acorn', 'roof_leaf', 'roof_berry', 'roof_rainbow', 'door_arch', 'door_round', 'door_petal', 'window_round', 'window_square', 'chimney'];
   var VALID_HOME_IN_TYPES = ['bed', 'chair', 'table', 'lamp', 'rug', 'plant'];
@@ -55,8 +59,11 @@
       skyStars: {},     // { '1'..'8': 1|2|3 }
       skySlots: [null, null, null], // 3 Free Build saved paths
       ducklingStars: {}, // { '1'..'8': 1|2|3 }
+      cakes: [],         // newest 8 finished cakes for the bakery counter
+      cakeStars: {},     // { '1'..'8': 1|2|3 }
+      cakeDraft: null,   // auto-saved unfinished cake
       myFish: [],        // up to 6 player-painted fish { id, body, shade, spots, feeds, stage }
-      hintsSeen: {},     // { duckling, myfish, homeOut, homeIn }
+      hintsSeen: {},     // { duckling, myfish, homeOut, homeIn, cake }
       glowDrops: 0,
       glowMigrated: false,
       glowCredits: {
@@ -65,7 +72,8 @@
         potsBaked: 0,
         potteryStars: {},
         skyStars: {},
-        ducklingStars: {}
+        ducklingStars: {},
+        cakeStars: {}
       },
       rewardsSeen: {},
       festivalOn: false,
@@ -234,6 +242,99 @@
     return { wallColor: wallColor, floorColor: floorColor, items: items };
   }
 
+  function sanitizeCake(c) {
+    if (!c || typeof c !== 'object') return null;
+    var shape = VALID_CAKE_SHAPES.indexOf(c.shape) >= 0 ? c.shape : 'round';
+    var layers = Math.max(1, Math.min(3, Math.round(Number(c.layers) || 1)));
+    var sponge = sanitizeHex(c.sponge, '#f6d89e');
+    var cream = sanitizeHex(c.cream, '#fffaf0');
+    var creamCov = Number(c.creamCov);
+    if (!isFinite(creamCov)) creamCov = 0;
+    creamCov = Math.max(0, Math.min(1, creamCov));
+
+    var creamBlobs = [];
+    if (Array.isArray(c.creamBlobs)) {
+      for (var cb = 0; cb < c.creamBlobs.length && creamBlobs.length < 90; cb++) {
+        var b = c.creamBlobs[cb];
+        if (!b || typeof b !== 'object') continue;
+        var bx = Number(b.x), by = Number(b.y), br = Number(b.r);
+        if (!isFinite(bx) || !isFinite(by)) continue;
+        creamBlobs.push({
+          x: Math.max(-1.05, Math.min(1.05, bx)),
+          y: Math.max(-1.05, Math.min(1.05, by)),
+          r: isFinite(br) ? Math.max(0.12, Math.min(0.45, br)) : 0.24,
+          c: sanitizeHex(b.c, cream)
+        });
+      }
+    }
+
+    var pipes = [];
+    if (Array.isArray(c.pipes)) {
+      for (var p = 0; p < c.pipes.length && pipes.length < 60; p++) {
+        var pp = c.pipes[p];
+        if (!pp || VALID_PIPE_TYPES.indexOf(pp.type) === -1) continue;
+        var pcol = sanitizeHex(pp.c, cream);
+        if (pp.type === 'line' && Array.isArray(pp.pts)) {
+          var pts = [];
+          for (var pi = 0; pi < pp.pts.length && pts.length < 80; pi++) {
+            var pt = pp.pts[pi];
+            if (!Array.isArray(pt) || pt.length < 2) continue;
+            var lx = Number(pt[0]), ly = Number(pt[1]);
+            if (!isFinite(lx) || !isFinite(ly)) continue;
+            pts.push([
+              Math.round(Math.max(-1.05, Math.min(1.05, lx)) * 100) / 100,
+              Math.round(Math.max(-1.05, Math.min(1.05, ly)) * 100) / 100
+            ]);
+          }
+          if (pts.length >= 2) pipes.push({ type: 'line', c: pcol, pts: pts });
+        } else {
+          var px = Number(pp.x), py = Number(pp.y);
+          if (!isFinite(px) || !isFinite(py)) continue;
+          pipes.push({
+            type: pp.type,
+            c: pcol,
+            x: Math.round(Math.max(-1.05, Math.min(1.05, px)) * 100) / 100,
+            y: Math.round(Math.max(-1.05, Math.min(1.05, py)) * 100) / 100
+          });
+        }
+      }
+    }
+
+    var toppings = [];
+    if (Array.isArray(c.toppings)) {
+      for (var t = 0; t < c.toppings.length && toppings.length < 48; t++) {
+        var tp = c.toppings[t];
+        if (!tp || VALID_TOPPINGS.indexOf(tp.type) === -1) continue;
+        var tx = Number(tp.x), ty = Number(tp.y);
+        if (!isFinite(tx) || !isFinite(ty)) continue;
+        var obj = {
+          type: tp.type,
+          x: Math.round(Math.max(-1.0, Math.min(1.0, tx)) * 100) / 100,
+          y: Math.round(Math.max(-1.0, Math.min(1.0, ty)) * 100) / 100
+        };
+        if (tp.type === 'candle') obj.lit = Boolean(tp.lit);
+        if (tp.col) obj.col = sanitizeHex(tp.col, '#ff7ba0');
+        toppings.push(obj);
+      }
+    }
+
+    var orderId = (typeof c.orderId === 'number' && c.orderId >= 1 && c.orderId <= 8) ? Math.floor(c.orderId) : 0;
+    var stars = (typeof c.stars === 'number' && c.stars >= 1 && c.stars <= 3) ? Math.floor(c.stars) : 0;
+
+    return {
+      shape: shape,
+      layers: layers,
+      sponge: sponge,
+      cream: cream,
+      creamCov: Math.round(creamCov * 100) / 100,
+      creamBlobs: creamBlobs,
+      pipes: pipes,
+      toppings: toppings,
+      orderId: orderId,
+      stars: stars
+    };
+  }
+
   function loadState() {
     try {
       var raw = global.localStorage.getItem(STORAGE_KEY);
@@ -330,6 +431,29 @@
         }
       }
 
+      if (Array.isArray(parsed.cakes)) {
+        var cleanCakes = [];
+        for (var ck = 0; ck < parsed.cakes.length; ck++) {
+          var cck = sanitizeCake(parsed.cakes[ck]);
+          if (cck) cleanCakes.push(cck);
+        }
+        state.cakes = cleanCakes.slice(-MAX_CAKES);
+      }
+
+      if (parsed.cakeStars && typeof parsed.cakeStars === 'object') {
+        var cKeys = Object.keys(parsed.cakeStars);
+        for (var cki = 0; cki < cKeys.length; cki++) {
+          var csv = parsed.cakeStars[cKeys[cki]];
+          if (/^[1-8]$/.test(cKeys[cki]) && typeof csv === 'number' && csv >= 1 && csv <= 3) {
+            state.cakeStars[cKeys[cki]] = Math.floor(csv);
+          }
+        }
+      }
+
+      if (parsed.cakeDraft && typeof parsed.cakeDraft === 'object') {
+        state.cakeDraft = sanitizeCake(parsed.cakeDraft);
+      }
+
       if (Array.isArray(parsed.myFish)) {
         for (var mf = 0; mf < parsed.myFish.length && state.myFish.length < MAX_MY_FISH; mf++) {
           var cmf = sanitizeMyFish(parsed.myFish[mf]);
@@ -396,6 +520,12 @@
             var dck = Object.keys(gc.ducklingStars);
             for (var dci = 0; dci < dck.length; dci++) {
               state.glowCredits.ducklingStars[dck[dci]] = Math.max(0, Math.min(3, Math.floor(Number(gc.ducklingStars[dck[dci]]) || 0)));
+            }
+          }
+          if (gc.cakeStars && typeof gc.cakeStars === 'object') {
+            var cck2 = Object.keys(gc.cakeStars);
+            for (var cci = 0; cci < cck2.length; cci++) {
+              state.glowCredits.cakeStars[cck2[cci]] = Math.max(0, Math.min(3, Math.floor(Number(gc.cakeStars[cck2[cci]]) || 0)));
             }
           }
         }
@@ -784,10 +914,60 @@
     return state;
   }
 
+  function addCake(state, cakeObj) {
+    var clean = sanitizeCake(cakeObj);
+    if (!clean) return null;
+    if (!Array.isArray(state.cakes)) state.cakes = [];
+    state.cakes.push(clean);
+    if (state.cakes.length > MAX_CAKES) {
+      state.cakes = state.cakes.slice(state.cakes.length - MAX_CAKES);
+    }
+    saveState(state);
+    return clean;
+  }
+
+  function setCakeDraft(state, cakeObj) {
+    state.cakeDraft = cakeObj ? sanitizeCake(cakeObj) : null;
+    saveState(state);
+    return state.cakeDraft;
+  }
+
+  function setCakeStars(state, orderNum, stars) {
+    var key = String(orderNum);
+    if (!/^[1-8]$/.test(key)) return false;
+    var val = Math.max(0, Math.min(3, Math.floor(Number(stars) || 0)));
+    if (val <= 0) return false;
+    if (!state.cakeStars || typeof state.cakeStars !== 'object') state.cakeStars = {};
+    if (!state.glowCredits) state.glowCredits = defaultState().glowCredits;
+    if (!state.glowCredits.cakeStars) state.glowCredits.cakeStars = {};
+    var prev = state.cakeStars[key] || 0;
+    var prevCred = state.glowCredits.cakeStars[key] || 0;
+    var improved = false;
+    if (val > prev) {
+      state.cakeStars[key] = val;
+      improved = true;
+    }
+    if (val > prevCred) {
+      earnDrops(state, val - prevCred);
+      state.glowCredits.cakeStars[key] = val;
+      improved = true;
+    }
+    if (improved) saveState(state);
+    return improved;
+  }
+
+  function clearCakes(state) {
+    state.cakes = [];
+    state.cakeDraft = null;
+    saveState(state);
+    return state;
+  }
+
   function clearStars(state) {
     state.ducklingStars = {};
     state.potteryStars = {};
     state.skyStars = {};
+    state.cakeStars = {};
     saveState(state);
     return state;
   }
@@ -821,6 +1001,7 @@
   global.GlowState = {
     MAX_DECORATIONS: MAX_DECORATIONS,
     MAX_POTS: MAX_POTS,
+    MAX_CAKES: MAX_CAKES,
     SKY_SLOTS: SKY_SLOTS,
     MAX_MY_FISH: MAX_MY_FISH,
     VISITOR_ORDER: VISITOR_ORDER,
@@ -831,6 +1012,9 @@
     addDecoration: addDecoration,
     recordPondRound: recordPondRound,
     addPot: addPot,
+    addCake: addCake,
+    setCakeDraft: setCakeDraft,
+    setCakeStars: setCakeStars,
     getNextVisitor: getNextVisitor,
     allHomesBuilt: allHomesBuilt,
     setHome: setHome,
@@ -855,6 +1039,7 @@
     clearHomes: clearHomes,
     clearFish: clearFish,
     clearPottery: clearPottery,
+    clearCakes: clearCakes,
     clearStars: clearStars,
     clearTreeRewards: clearTreeRewards,
     resetAll: resetAll

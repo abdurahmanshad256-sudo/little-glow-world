@@ -11,18 +11,19 @@
   var SHELF_POS      = { x: 1126, y: 556 };
   var BALLOON_POS    = { x: 970,  y: 448 };
   var MAGIC_TREE_POS = { x: 586,  y: 310 };
+  var BAKERY_POS     = { x: 720,  y: 600 };
 
-  // 20 cozy decoration slots framing the village, pond, stream, bridge, and pottery yard
+  // 20 cozy decoration slots framing the village, pond, stream, bridge, bakery, and pottery yard
   var DECORATION_SLOTS = [
     { x: 558,  y: 382, s: 0.94 }, { x: 882,  y: 378, s: 0.94 },
     { x: 580,  y: 526, s: 1.02 }, { x: 868,  y: 526, s: 1.02 },
-    { x: 722,  y: 582, s: 1.04 }, { x: 474,  y: 584, s: 1.00 },
+    { x: 534,  y: 620, s: 1.04 }, { x: 474,  y: 584, s: 1.00 },
     { x: 970,  y: 580, s: 1.02 }, { x: 196,  y: 396, s: 0.96 },
     { x: 488,  y: 334, s: 0.90 }, { x: 162,  y: 576, s: 1.04 },
     { x: 404,  y: 626, s: 1.04 }, { x: 966,  y: 344, s: 0.92 },
     { x: 1288, y: 408, s: 0.96 }, { x: 1320, y: 544, s: 1.04 },
     { x: 1254, y: 622, s: 1.04 }, { x: 262,  y: 632, s: 1.04 },
-    { x: 632,  y: 642, s: 1.04 }, { x: 824,  y: 642, s: 1.04 },
+    { x: 594,  y: 662, s: 1.04 }, { x: 878,  y: 652, s: 1.04 },
     { x: 524,  y: 454, s: 0.94 }, { x: 912,  y: 456, s: 0.94 }
   ];
 
@@ -854,9 +855,10 @@
             '<ellipse cx="808" cy="276" rx="16" ry="8" fill="' + p.leaf[0] + '" opacity="0.7"/>' +
           '</g>' +
 
-          // 4. Proper connecting cobbled paths (village <-> pond <-> bridge <-> pottery yard)
+          // 4. Proper connecting cobbled paths (village <-> pond <-> bridge <-> bakery <-> pottery yard)
           '<path d="M326 520 Q484 476 618 462 Q720 502 840 462 Q1000 448 1126 468" stroke="url(#gw-path)" stroke-width="30" stroke-linecap="round" fill="none" opacity="0.72"/>' +
           '<path d="M586 346 Q646 356 710 352 Q746 340 778 334 Q868 352 966 420" stroke="url(#gw-path)" stroke-width="22" stroke-linecap="round" fill="none" opacity="0.58"/>' +
+          '<path d="M720 486 L720 568" stroke="url(#gw-path)" stroke-width="26" stroke-linecap="round" fill="none" opacity="0.68"/>' +
 
           // 5. Charming arched wooden footbridge firmly seated on stone abutments over the stream!
           '<g transform="translate(772 338)">' +
@@ -893,11 +895,12 @@
             '<g transform="translate(-4 22)"><ellipse cx="0" cy="0" rx="10" ry="4.5" fill="#f9a45c"/><circle cx="6.5" cy="0" r="1.4" fill="#4f2d18"/></g>' +
           '</g>' +
 
-          // Glowing Magic Tree connecting all 4 games!
+          // Glowing Magic Tree connecting all 5 games!
           magicTreeSVG(MAGIC_TREE_POS.x, MAGIC_TREE_POS.y, state, isNight) +
 
-          // Homes (exact custom builds!), plot, pottery hut & shelf
+          // Homes (exact custom builds!), plot, pottery hut & shelf, bakery & counter (newest 8 cakes!)
           homesHTML + plotHTML + potteryHutSVG(isNight) + potShelfSVG(state.pots) +
+          bakerySVG(state.cakes, isNight) +
 
           // Hot-air balloon entrance to Sky Marble Path
           hotAirBalloonSVG(BALLOON_POS.x, BALLOON_POS.y, isNight) +
@@ -920,10 +923,141 @@
         '<button id="hotspot-homes" class="world-pill-btn" style="left:' + (PLOT_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((PLOT_POS.y + 38) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Visitor Homes"><span id="homes-pill-label">' + (global.GlowState.allHomesBuilt(state) ? 'Homes' : 'Build home') + '</span></button>' +
         '<button id="hotspot-pottery" class="world-pill-btn" style="left:' + (POTTERY_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((POTTERY_POS.y + 68) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Magic Pottery Wheel"><span>Pottery</span></button>' +
         '<button id="hotspot-sky" class="world-pill-btn" style="left:' + (BALLOON_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((BALLOON_POS.y + 42) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Sky Marble Path"><span>Sky Path</span></button>' +
+        '<button id="hotspot-cake" class="world-pill-btn" style="left:' + (BAKERY_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((BAKERY_POS.y + 72) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Cake Studio"><span>Bakery</span></button>' +
         '<button id="hotspot-tree" class="world-pill-btn tree-pill-btn" style="left:' + (MAGIC_TREE_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((MAGIC_TREE_POS.y + 34) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Magic Tree"><span>✦ ' + ((state && state.glowDrops) || 0) + '</span></button>' +
 
         '<div id="garden-fx" class="garden-fx" aria-hidden="true"></div>' +
       '</div>';
+  }
+
+  /* Exact miniature cake render used on the Bakery counter in the garden AND order preview pictures! */
+  function miniCakeSVG(cake, scale) {
+    if (!cake || typeof cake !== 'object') return '';
+    var sc = scale || 1;
+    var layers = Math.max(1, Math.min(3, cake.layers || 1));
+    var shape = cake.shape || 'round';
+    var sponge = cake.sponge || '#f6d89e';
+    var cream = cake.cream || '#fffaf0';
+    var hasCream = (typeof cake.creamCov === 'number' ? cake.creamCov : 0) >= 0.12 || (Array.isArray(cake.creamBlobs) && cake.creamBlobs.length > 0);
+    var sideCol = hasCream ? cream : sponge;
+    var sideDark = shadeHex(sideCol, -24);
+    var topCol = hasCream ? cream : shadeHex(sponge, 10);
+    var out = '<g transform="scale(' + sc.toFixed(2) + ')">';
+
+    // Tiny plate shadow & ceramic rim
+    out += '<ellipse cx="0" cy="4" rx="11" ry="4" fill="rgba(26,18,12,0.22)"/>' +
+      '<ellipse cx="0" cy="2.5" rx="10.2" ry="3.4" fill="#fffaf2" stroke="#c8b6a0" stroke-width="0.9"/>';
+
+    for (var l = 0; l < layers; l++) {
+      var w = l === 0 ? 8.8 : (l === 1 ? 6.8 : 5.0);
+      var h = 5.4;
+      var yBot = 2 - l * 5.0;
+      var yTop = yBot - h;
+      if (shape === 'square') {
+        out += '<rect x="' + (-w).toFixed(1) + '" y="' + yTop.toFixed(1) + '" width="' + (w * 2).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1.6" fill="' + sideDark + '" stroke="rgba(68,42,26,0.45)" stroke-width="0.7"/>' +
+          '<rect x="' + (-w).toFixed(1) + '" y="' + (yTop - 1.2).toFixed(1) + '" width="' + (w * 2).toFixed(1) + '" height="3.2" rx="1.4" fill="' + topCol + '" stroke="rgba(68,42,26,0.35)" stroke-width="0.6"/>';
+      } else {
+        out += '<rect x="' + (-w).toFixed(1) + '" y="' + yTop.toFixed(1) + '" width="' + (w * 2).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2.4" fill="' + sideDark + '" stroke="rgba(68,42,26,0.45)" stroke-width="0.7"/>' +
+          '<ellipse cx="0" cy="' + yBot.toFixed(1) + '" rx="' + w.toFixed(1) + '" ry="2.2" fill="' + sideDark + '"/>' +
+          '<ellipse cx="0" cy="' + yTop.toFixed(1) + '" rx="' + w.toFixed(1) + '" ry="' + (w * 0.34).toFixed(1) + '" fill="' + topCol + '" stroke="rgba(68,42,26,0.35)" stroke-width="0.6"/>';
+        if (shape === 'heart') {
+          out += '<path d="M0 ' + (yTop + 2.4).toFixed(1) + ' C-3 ' + (yTop + 0.5).toFixed(1) + ' -5 ' + (yTop - 1.6).toFixed(1) + ' -2.4 ' + (yTop - 2.4).toFixed(1) + ' C-1 ' + (yTop - 2.8).toFixed(1) + ' 0 ' + (yTop - 1.4).toFixed(1) + ' 0 ' + (yTop - 1.0).toFixed(1) + ' C0 ' + (yTop - 1.4).toFixed(1) + ' 1 ' + (yTop - 2.8).toFixed(1) + ' 2.4 ' + (yTop - 2.4).toFixed(1) + ' C5 ' + (yTop - 1.6).toFixed(1) + ' 3 ' + (yTop + 0.5).toFixed(1) + ' 0 ' + (yTop + 2.4).toFixed(1) + ' Z" fill="' + topCol + '" opacity="0.96"/>';
+        }
+      }
+      // Subtle sponge strip peek when frosted so flavour colour shows cleanly!
+      if (hasCream) {
+        out += '<rect x="' + (-w + 0.8).toFixed(1) + '" y="' + (yBot - 2.6).toFixed(1) + '" width="' + (w * 2 - 1.6).toFixed(1) + '" height="1.3" fill="' + sponge + '" opacity="0.72"/>';
+      }
+    }
+
+    var topY = 2 - (layers - 1) * 5.0 - 5.4;
+    var topR = layers === 1 ? 8.2 : (layers === 2 ? 6.2 : 4.6);
+    // Piped decorations peek
+    if (Array.isArray(cake.pipes)) {
+      for (var pi = 0; pi < Math.min(8, cake.pipes.length); pi++) {
+        var pp = cake.pipes[pi];
+        if (pp.type === 'line' && Array.isArray(pp.pts) && pp.pts.length >= 2) {
+          var d = pp.pts.map(function (pt, idx) { return (idx === 0 ? 'M' : 'L') + (pt[0] * topR * 0.8).toFixed(1) + ' ' + (topY + pt[1] * topR * 0.3).toFixed(1); }).join(' ');
+          out += '<path d="' + d + '" fill="none" stroke="' + pp.c + '" stroke-width="1.3" stroke-linecap="round"/>';
+        } else {
+          out += '<circle cx="' + ((pp.x || 0) * topR * 0.8).toFixed(1) + '" cy="' + (topY + (pp.y || 0) * topR * 0.32).toFixed(1) + '" r="' + (pp.type === 'swirl' ? '1.8' : '1.1') + '" fill="' + (pp.c || cream) + '" stroke="rgba(60,36,24,0.28)" stroke-width="0.4"/>';
+        }
+      }
+    }
+
+    // Exact toppings & lit candles
+    if (Array.isArray(cake.toppings)) {
+      for (var ti = 0; ti < Math.min(12, cake.toppings.length); ti++) {
+        var tp = cake.toppings[ti];
+        var tx = (tp.x || 0) * topR * 0.82;
+        var ty = topY + (tp.y || 0) * topR * 0.32;
+        if (tp.type === 'strawberry') out += '<circle cx="' + tx.toFixed(1) + '" cy="' + (ty - 0.8).toFixed(1) + '" r="1.9" fill="#e64b5b"/>';
+        else if (tp.type === 'blueberry') out += '<circle cx="' + tx.toFixed(1) + '" cy="' + (ty - 0.5).toFixed(1) + '" r="1.4" fill="#4f66b5"/>';
+        else if (tp.type === 'cherry') out += '<circle cx="' + tx.toFixed(1) + '" cy="' + (ty - 0.9).toFixed(1) + '" r="1.7" fill="#c92c46"/>';
+        else if (tp.type === 'blossom') out += '<circle cx="' + tx.toFixed(1) + '" cy="' + (ty - 0.6).toFixed(1) + '" r="1.8" fill="#ffb8d2"/><circle cx="' + tx.toFixed(1) + '" cy="' + (ty - 0.6).toFixed(1) + '" r="0.7" fill="#ffe878"/>';
+        else if (tp.type === 'daisy') out += '<circle cx="' + tx.toFixed(1) + '" cy="' + (ty - 0.6).toFixed(1) + '" r="1.8" fill="#ffffff"/><circle cx="' + tx.toFixed(1) + '" cy="' + (ty - 0.6).toFixed(1) + '" r="0.7" fill="#ffd44f"/>';
+        else if (tp.type === 'sprinkles') out += '<circle cx="' + (tx - 1.1).toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="0.7" fill="#ff7ba0"/><circle cx="' + (tx + 1.0).toFixed(1) + '" cy="' + (ty - 0.5).toFixed(1) + '" r="0.7" fill="#78d8ff"/>';
+        else if (tp.type === 'candle') {
+          out += '<rect x="' + (tx - 0.8).toFixed(1) + '" y="' + (ty - 5.4).toFixed(1) + '" width="1.6" height="5.2" rx="0.6" fill="#fff09c" stroke="#b88438" stroke-width="0.4"/>';
+          if (tp.lit) out += '<ellipse cx="' + tx.toFixed(1) + '" cy="' + (ty - 6.8).toFixed(1) + '" rx="1.1" ry="1.8" fill="#ffbf42"/>';
+        }
+      }
+    }
+    return out + '</g>';
+  }
+
+  /* Cute 3D-style pastel Bakery + wooden display counter showing newest 8 saved cakes! */
+  function bakerySVG(cakes, isNight) {
+    var list = Array.isArray(cakes) ? cakes.slice(-8) : [];
+    var cakesHTML = '';
+    for (var i = 0; i < list.length; i++) {
+      var cx = -73.5 + i * 21.0;
+      cakesHTML += '<g transform="translate(' + cx.toFixed(1) + ' 40)">' + miniCakeSVG(list[i], 0.92) + '</g>';
+    }
+    return (
+      '<g class="garden-tap-obj" data-tap="bakery" transform="translate(' + BAKERY_POS.x + ' ' + BAKERY_POS.y + ')" style="cursor:pointer;">' +
+        '<ellipse cx="10" cy="54" rx="102" ry="18" fill="url(#gw-shadow)"/>' +
+        '<g class="tap-bounce-target">' +
+          // Little cupcake chimney puff
+          '<rect x="34" y="-50" width="16" height="28" rx="4" fill="#d99482" stroke="#7d4440" stroke-width="2"/>' +
+          '<circle class="float-slow" cx="42" cy="-60" r="6.5" fill="#fff7f0" opacity="0.72"/>' +
+          // Cozy cream walls with rounded top-left highlight
+          '<rect x="-70" y="-22" width="140" height="58" rx="16" fill="url(#gw-wall-light)" stroke="#9e7464" stroke-width="2.4"/>' +
+          // Warm glowing pastry window
+          '<circle cx="-38" cy="10" r="18" fill="url(#gw-glow-amber)" opacity="' + (isNight ? '0.92' : '0.42') + '"/>' +
+          '<rect x="-56" y="-2" width="38" height="24" rx="9" fill="#ffe79e" stroke="#8f5c4e" stroke-width="2"/>' +
+          '<line x1="-37" y1="-2" x2="-37" y2="22" stroke="#8f5c4e" stroke-width="1.6"/>' +
+          // Cute pastel berry door
+          '<path d="M22 36 V10 A15 15 0 0 1 52 10 V36 Z" fill="#f29cb4" stroke="#8a4459" stroke-width="2.2"/>' +
+          '<circle cx="43" cy="21" r="2.6" fill="#ffe878"/>' +
+          // Striped scalloped strawberry-and-cream awning
+          '<path d="M-82 -14 C-78 -44 78 -44 82 -14 Z" fill="#ff9eb5" stroke="#8c4456" stroke-width="2.4"/>' +
+          '<path d="M-54 -14 C-52 -40 -26 -40 -24 -14 Z" fill="#fff8ef"/>' +
+          '<path d="M-12 -14 C-10 -41 10 -41 12 -14 Z" fill="#fff8ef"/>' +
+          '<path d="M24 -14 C26 -40 52 -40 54 -14 Z" fill="#fff8ef"/>' +
+          '<path d="M-82 -14 C-78 -44 78 -44 82 -14" fill="none" stroke="#8c4456" stroke-width="2.4"/>' +
+          // Scalloped cream awning trim
+          '<circle cx="-68" cy="-12" r="7" fill="#ff9eb5"/><circle cx="-54" cy="-12" r="7" fill="#fff8ef"/>' +
+          '<circle cx="-40" cy="-12" r="7" fill="#ff9eb5"/><circle cx="-26" cy="-12" r="7" fill="#fff8ef"/>' +
+          '<circle cx="-12" cy="-12" r="7" fill="#ff9eb5"/><circle cx="2" cy="-12" r="7" fill="#fff8ef"/>' +
+          '<circle cx="16" cy="-12" r="7" fill="#ff9eb5"/><circle cx="30" cy="-12" r="7" fill="#fff8ef"/>' +
+          '<circle cx="44" cy="-12" r="7" fill="#ff9eb5"/><circle cx="58" cy="-12" r="7" fill="#fff8ef"/>' +
+          '<circle cx="72" cy="-12" r="7" fill="#ff9eb5"/>' +
+          // Cute golden cupcake rooftop sign!
+          '<g transform="translate(0 -44)">' +
+            '<path d="M-12 6 L-9 -4 L9 -4 L12 6 Z" fill="#e0a672" stroke="#754c2e" stroke-width="1.8" stroke-linejoin="round"/>' +
+            '<path d="M-13 -3 C-14 -17 14 -17 13 -3 Z" fill="#ffb8cf" stroke="#8a4459" stroke-width="1.8"/>' +
+            '<circle cx="0" cy="-16" r="3.8" fill="#e84a62"/>' +
+          '</g>' +
+        '</g>' +
+        // Wooden bakery display counter holding the newest 8 exact cakes!
+        '<g>' +
+          '<rect x="-90" y="42" width="180" height="14" rx="5" fill="#c98e58" stroke="#6d472c" stroke-width="1.8"/>' +
+          '<rect x="-86" y="38" width="172" height="7" rx="3.5" fill="#f7e6cf" stroke="#8a6144" stroke-width="1.6"/>' +
+          cakesHTML +
+        '</g>' +
+      '</g>'
+    );
   }
 
   function renderHomesBackdrop(container, themeOrNight) {
@@ -972,11 +1106,13 @@
     SHELF_POS: SHELF_POS,
     BALLOON_POS: BALLOON_POS,
     MAGIC_TREE_POS: MAGIC_TREE_POS,
+    BAKERY_POS: BAKERY_POS,
     DECORATION_SLOTS: DECORATION_SLOTS,
     decorationSVG: decorationSVG,
     visitorSVG: visitorSVG,
     buildHouseSVG: buildHouseSVG,
     customHomeSVG: customHomeSVG,
+    miniCakeSVG: miniCakeSVG,
     partChoicePreviewSVG: partChoicePreviewSVG,
     renderGardenScene: renderGardenScene,
     renderHomesBackdrop: renderHomesBackdrop,

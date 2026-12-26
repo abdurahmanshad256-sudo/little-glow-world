@@ -174,7 +174,7 @@
   function applyMoodMix() {
     if (!ctx || !breezeGain || !streamGain || !wheelGain) return;
     var now = ctx.currentTime;
-    var targetBreeze = currentMood === 'garden' ? 0.06 : (currentMood === 'homes' ? 0.025 : (currentMood === 'sky' ? 0.012 : 0.015));
+    var targetBreeze = currentMood === 'garden' ? 0.06 : (currentMood === 'homes' || currentMood === 'cake' ? 0.022 : (currentMood === 'sky' ? 0.012 : 0.015));
     var targetStream = currentMood === 'pond' ? 0.056 : 0.0;
     var targetWheel = currentMood === 'pottery' ? 0.026 : 0.0;
     var targetSky = currentMood === 'sky' ? 0.042 : 0.0;
@@ -867,6 +867,83 @@
     playWoodTap(kind === 'chair' ? 0.52 : 0.42);
   }
 
+  var lastCreamSound = 0;
+  function playCreamSquish() {
+    var nowMs = performance.now();
+    if (nowMs - lastCreamSound < 120) return;
+    lastCreamSound = nowMs;
+    unlock();
+    var ac = ensureContext();
+    if (!ac || isMuted) return;
+    var now = ac.currentTime;
+    var src = ac.createBufferSource();
+    src.buffer = makeNoiseBuffer(ac);
+    var bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(420 + Math.random() * 140, now);
+    bp.frequency.exponentialRampToValueAtTime(680, now + 0.08);
+    bp.Q.value = 1.6;
+    var g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.048, now + 0.022);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+    src.connect(bp); bp.connect(g); g.connect(sfxGain);
+    src.start(now); src.stop(now + 0.15);
+  }
+
+  function playToppingPop() {
+    unlock();
+    var ac = ensureContext();
+    if (!ac || isMuted) return;
+    var now = ac.currentTime;
+    var osc = ac.createOscillator();
+    var g = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(440 + Math.random() * 90, now);
+    osc.frequency.exponentialRampToValueAtTime(760, now + 0.065);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.075, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+    osc.connect(g); g.connect(sfxGain);
+    osc.start(now); osc.stop(now + 0.14);
+  }
+
+  var lastTickSound = 0;
+  function playCakeStandTick() {
+    var nowMs = performance.now();
+    if (nowMs - lastTickSound < 140) return;
+    lastTickSound = nowMs;
+    playWoodTap(0.72);
+  }
+
+  function playCandleBlow() {
+    unlock();
+    var ac = ensureContext();
+    if (!ac || isMuted) return;
+    var now = ac.currentTime;
+    var src = ac.createBufferSource();
+    src.buffer = makeNoiseBuffer(ac);
+    var bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1250, now);
+    bp.frequency.exponentialRampToValueAtTime(520, now + 0.24);
+    bp.Q.value = 1.1;
+    var g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.065, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    src.connect(bp); bp.connect(g); g.connect(sfxGain);
+    src.start(now); src.stop(now + 0.3);
+  }
+
+  function playCustomerHappy() {
+    var notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5];
+    for (var i = 0; i < notes.length; i++) {
+      playSkyNote(notes[i], 'triangle', 0.068, 0.72, i * 0.08);
+      playSkyNote(notes[i] * 2, 'sine', 0.018, 0.42, i * 0.08 + 0.01);
+    }
+  }
+
   function setVolumes(v) {
     if (!v || typeof v !== 'object') return;
     var clamp = function (x) { var n = Number(x); return isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.85; };
@@ -895,7 +972,7 @@
   function setNightMode(night) { isNightMode = Boolean(night); }
 
   function setMood(mood) {
-    if (mood !== 'garden' && mood !== 'pond' && mood !== 'homes' && mood !== 'pottery' && mood !== 'sky') mood = 'garden';
+    if (mood !== 'garden' && mood !== 'pond' && mood !== 'homes' && mood !== 'pottery' && mood !== 'sky' && mood !== 'cake') mood = 'garden';
     currentMood = mood;
     applyMoodMix();
     if (unlocked && !document.hidden) scheduleMoodEvent();
@@ -962,6 +1039,11 @@
     playCurrentSwish: playCurrentSwish,
     playDuckChirp: playDuckChirp,
     playFishGrow: playFishGrow,
-    playRoomTap: playRoomTap
+    playRoomTap: playRoomTap,
+    playCreamSquish: playCreamSquish,
+    playToppingPop: playToppingPop,
+    playCakeStandTick: playCakeStandTick,
+    playCandleBlow: playCandleBlow,
+    playCustomerHappy: playCustomerHappy
   };
 })(window);

@@ -1768,21 +1768,21 @@ body.time-night .pond-choice-tile { background: linear-gradient(180deg, rgba(44,
 
 .clear-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
 }
 .clear-cat-btn {
-  height: 38px;
+  height: 36px;
   border: 1.5px solid rgba(140, 62, 51, 0.25);
   border-radius: 12px;
   background: var(--danger-bg);
   color: var(--danger-text);
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 800;
   cursor: pointer;
 }
-.clear-cat-btn.clear-all-btn { border-width: 2px; border-color: rgba(140, 62, 51, 0.5); }
+.clear-cat-btn.clear-all-btn { grid-column: span 2; border-width: 2px; border-color: rgba(140, 62, 51, 0.5); }
 .clear-confirm {
   display: flex;
   flex-direction: column;
@@ -1891,6 +1891,177 @@ body.time-dawn #screen-pottery { background: linear-gradient(180deg, #e8c7b8 0%,
 body.time-sunset #screen-pottery { background: linear-gradient(180deg, #c69a88 0%, #8f6e62 100%); }
 body.time-dawn #screen-sky { background: #78b4e4; }
 body.time-sunset #screen-sky { background: #6b7ab2; }
+
+/* SCREEN 6: GAME 5 - CAKE STUDIO (compact 720x320 landscape fit, zero overlap!) */
+#screen-cake {
+  background: linear-gradient(180deg, #fff0e6 0%, #f5d6c8 72%, #d9a882 100%);
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+}
+body.time-dawn #screen-cake { background: linear-gradient(180deg, #fbe0d8 0%, #e8c4be 72%, #cc9a7e 100%); }
+body.time-sunset #screen-cake { background: linear-gradient(180deg, #f2c8b0 0%, #d9a494 72%, #a8765c 100%); }
+body.time-night #screen-cake { background: linear-gradient(180deg, #2c3d62 0%, #3d4f72 72%, #524242 100%); }
+
+.cake-top-center {
+  position: fixed;
+  top: calc(8px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 208px - var(--safe-left) - var(--safe-right));
+}
+.cake-stage {
+  position: relative;
+  flex: 1 1 56%;
+  min-width: 0;
+  height: 100%;
+  padding: calc(50px + var(--safe-top)) 4px calc(26px + var(--safe-bottom)) calc(8px + var(--safe-left));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cake-canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 22px;
+  touch-action: none;
+  border: 2px solid rgba(255, 255, 255, 0.56);
+  box-shadow: 0 8px 24px rgba(48, 28, 18, 0.22);
+}
+.cake-order-card {
+  position: absolute;
+  top: calc(56px + var(--safe-top));
+  left: calc(14px + var(--safe-left));
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 6px;
+  border-radius: 18px;
+  background: var(--surface-strong);
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  box-shadow: var(--shadow-soft);
+  pointer-events: none;
+}
+.cake-order-portrait { display: flex; align-items: center; justify-content: center; }
+.cake-order-preview { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; }
+.cake-hint {
+  position: absolute;
+  bottom: calc(5px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--shadow-soft);
+}
+.cake-panel {
+  flex: 0 0 min(42%, 306px);
+  margin: calc(52px + var(--safe-top)) calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) 4px;
+  padding: 8px 9px;
+  background: var(--surface-strong);
+  border-radius: 22px;
+  border: 1.5px solid rgba(255, 255, 255, 0.52);
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  z-index: 20;
+}
+.cake-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.cake-tab {
+  height: 28px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: rgba(125, 160, 145, 0.16);
+  color: var(--text-soft);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cake-tab.active {
+  border-color: #ec7fa0;
+  background: rgba(255, 178, 202, 0.34);
+  color: var(--text-main);
+}
+.cake-section {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+}
+.cake-mini-row { display: flex; gap: 4px; align-items: center; }
+.cake-pill-btn {
+  flex: 1;
+  height: 28px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: rgba(125, 160, 145, 0.16);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cake-pill-btn.active { border-color: #ec7fa0; background: rgba(255, 178, 202, 0.32); }
+.cake-swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.cake-swatch {
+  height: 28px;
+  border-radius: 9px;
+  border: 2.5px solid rgba(90, 62, 46, 0.25);
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.cake-swatch.active { border-color: #5c3242; transform: scale(1.08); }
+.cake-top-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.cake-top-btn {
+  height: 30px;
+  border: 1.5px solid rgba(236, 127, 160, 0.35);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.67rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+body.time-night .cake-top-btn { background: rgba(54, 76, 108, 0.72); border-color: rgba(255, 255, 255, 0.22); }
+.cake-top-btn.active { border-color: #ec7fa0; background: rgba(255, 178, 202, 0.38); }
+.cake-candle-btn {
+  height: 28px;
+  border: 1.5px solid rgba(236, 165, 65, 0.55);
+  border-radius: 10px;
+  background: rgba(255, 236, 160, 0.52);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cake-tip { margin: 0; font-size: 0.72rem; color: var(--text-soft); text-align: center; }
+.cake-save-btn {
+  height: 34px;
+  font-size: 0.84rem;
+  background: linear-gradient(135deg, #ff99b8, #e66a8e);
+  color: #ffffff;
+}
+.cake-clear-grid { grid-template-columns: repeat(3, 1fr); }
+#cake-reset-modal { z-index: 105; }
+#cake-win-card { z-index: 108; }
+
 
 
 

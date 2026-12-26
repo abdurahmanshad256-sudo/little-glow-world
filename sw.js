@@ -1,5 +1,5 @@
 /* Offline cache for Little Glow World — works without internet after the first visit, and updates cleanly when online */
-var CACHE_NAME = 'little-glow-world-v22';
+var CACHE_NAME = 'little-glow-world-v23';
 var ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ var ASSETS = [
   './game-homes.js',
   './game-pottery.js',
   './game-sky.js',
+  './game-cake.js',
   './app.js',
   './manifest.json',
   './icons/icon-192.png',

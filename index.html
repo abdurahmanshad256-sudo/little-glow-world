@@ -563,6 +563,7 @@
             <button class="clear-cat-btn" data-clear-cat="homes" type="button">Homes</button>
             <button class="clear-cat-btn" data-clear-cat="fish" type="button">Fish</button>
             <button class="clear-cat-btn" data-clear-cat="pottery" type="button">Pottery</button>
+            <button class="clear-cat-btn" data-clear-cat="cakes" type="button">Cakes</button>
             <button class="clear-cat-btn" data-clear-cat="stars" type="button">Game stars</button>
             <button class="clear-cat-btn" data-clear-cat="tree" type="button">Magic Tree</button>
             <button class="clear-cat-btn clear-all-btn" data-clear-cat="all" type="button">Everything</button>
@@ -588,6 +589,110 @@
       </div>
     </div>
 
+    <!-- SCREEN 6: GAME 5 - CAKE STUDIO -->
+    <section id="screen-cake" class="screen" aria-label="Cake Studio" hidden>
+      <!-- Top-center compact Free Make | Orders switcher + order bar -->
+      <div class="cake-top-center">
+        <div class="pond-mode-switch" role="group" aria-label="Cake mode">
+          <button id="btn-cake-free" class="pond-mode-btn active" type="button">Free</button>
+          <button id="btn-cake-orders" class="pond-mode-btn" type="button">Orders</button>
+        </div>
+        <div id="cake-order-bar" class="pond-level-bar hidden">
+          <button id="btn-cake-prev" class="mini-pill-btn" type="button" aria-label="Previous order">‹</button>
+          <span id="cake-order-name" class="sky-level-label">#1 Bunny</span>
+          <span id="cake-order-stars" class="sky-level-stars" aria-label="Best stars">☆☆☆</span>
+          <button id="btn-cake-next" class="mini-pill-btn" type="button" aria-label="Next order">›</button>
+        </div>
+      </div>
+
+      <!-- Left: rotating 3D cake on wooden stand -->
+      <div class="cake-stage">
+        <canvas id="cake-canvas" class="cake-canvas"></canvas>
+        <div id="cake-order-card" class="cake-order-card hidden" aria-live="polite">
+          <div id="cake-order-portrait" class="cake-order-portrait"></div>
+          <div id="cake-order-preview" class="cake-order-preview"></div>
+        </div>
+        <div id="cake-hint" class="cake-hint" aria-hidden="true">Drag cake stand to spin 360°</div>
+      </div>
+
+      <!-- Right: compact tools tray (Base / Cream / Pipe / Top + Undo / Erase / Start again / Save) -->
+      <div class="cake-panel">
+        <div class="cake-tabs" role="tablist" aria-label="Cake steps">
+          <button id="cake-tab-base" class="cake-tab active" type="button">Base</button>
+          <button id="cake-tab-cream" class="cake-tab" type="button">Cream</button>
+          <button id="cake-tab-pipe" class="cake-tab" type="button">Pipe</button>
+          <button id="cake-tab-top" class="cake-tab" type="button">Top</button>
+        </div>
+
+        <div id="cake-panel-base" class="cake-section">
+          <div class="cake-mini-row" role="group" aria-label="Cake shape">
+            <button class="cake-pill-btn active" data-cake-shape="round" type="button">Round</button>
+            <button class="cake-pill-btn" data-cake-shape="heart" type="button">Heart</button>
+            <button class="cake-pill-btn" data-cake-shape="square" type="button">Square</button>
+          </div>
+          <div class="cake-mini-row" role="group" aria-label="Cake layers">
+            <button class="cake-pill-btn" data-cake-layers="1" type="button">1 layer</button>
+            <button class="cake-pill-btn active" data-cake-layers="2" type="button">2 layers</button>
+            <button class="cake-pill-btn" data-cake-layers="3" type="button">3 layers</button>
+          </div>
+          <div id="cake-sponge-swatches" class="cake-swatches" aria-label="Sponge colour"></div>
+        </div>
+
+        <div id="cake-panel-cream" class="cake-section hidden">
+          <p class="cake-tip">Pick a cream colour and swipe across the cake to frost it smoothly.</p>
+          <div id="cake-cream-swatches" class="cake-swatches" aria-label="Cream colour"></div>
+        </div>
+
+        <div id="cake-panel-pipe" class="cake-section hidden">
+          <div class="cake-mini-row" role="group" aria-label="Piping style">
+            <button class="cake-pill-btn active" data-pipe-style="swirl" type="button">Swirl</button>
+            <button class="cake-pill-btn" data-pipe-style="line" type="button">Line</button>
+            <button class="cake-pill-btn" data-pipe-style="dot" type="button">Dot</button>
+          </div>
+          <div id="cake-pipe-swatches" class="cake-swatches" aria-label="Piping colour"></div>
+        </div>
+
+        <div id="cake-panel-top" class="cake-section hidden">
+          <div id="cake-top-grid" class="cake-top-grid" aria-label="Toppings"></div>
+          <button id="btn-cake-candles" class="cake-candle-btn hidden" type="button">Light candles</button>
+        </div>
+
+        <div class="home-tool-row">
+          <button id="btn-cake-undo" class="home-mini-btn" type="button" disabled>Undo</button>
+          <button id="btn-cake-erase" class="home-mini-btn" type="button">Erase</button>
+          <button id="btn-cake-reset" class="home-mini-btn danger-soft" type="button">Start again</button>
+        </div>
+
+        <button id="btn-cake-save" class="done-btn cake-save-btn" type="button">
+          <span id="btn-cake-save-label">Save cake</span>
+        </button>
+      </div>
+
+      <!-- Ask-first Start Again popup -->
+      <div id="cake-reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Start cake again">
+        <div class="modal-card">
+          <h2>Start again?</h2>
+          <div class="modal-body">
+            <p class="confirm-text">Clear this cake and start a fresh one?</p>
+            <button id="btn-cake-confirm-reset" class="soft-btn danger-btn" type="button">Yes, start again</button>
+            <button id="btn-cake-cancel-reset" class="soft-btn calm-btn" type="button">Keep my cake</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Customer happy / stars card -->
+      <div id="cake-win-card" class="pottery-done-card hidden" aria-live="polite">
+        <div id="cake-win-stars" class="result-stars">★★★</div>
+        <div id="cake-win-text" class="result-text">Yummy!</div>
+        <div class="result-actions">
+          <button id="btn-cake-win-replay" class="soft-btn calm-btn-sm" type="button">Replay</button>
+          <button id="btn-cake-win-next" class="soft-btn done-btn-sm" type="button">Next order</button>
+        </div>
+      </div>
+
+      <div id="cake-toast" class="sky-toast hidden" role="status" aria-live="polite"></div>
+    </section>
+
   </div>
 
   <script src="state.js"></script>
@@ -599,6 +704,7 @@
   <script src="game-homes.js"></script>
   <script src="game-pottery.js"></script>
   <script src="game-sky.js"></script>
+  <script src="game-cake.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

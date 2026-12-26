@@ -19,6 +19,7 @@
   var screenHomes = document.getElementById('screen-homes');
   var screenPottery = document.getElementById('screen-pottery');
   var screenSky = document.getElementById('screen-sky');
+  var screenCake = document.getElementById('screen-cake');
 
   var gardenScene = document.getElementById('garden-scene');
   var dragHint = document.getElementById('garden-drag-hint');
@@ -109,6 +110,7 @@
     if (currentScreen === 'pond') col = isNight ? '#132a40' : (currentTheme === 'sunset' ? '#3d6b86' : '#266f8f');
     else if (currentScreen === 'pottery') col = isNight ? '#2b2a36' : (currentTheme === 'dawn' ? '#e8c7b8' : '#c8ad8d');
     else if (currentScreen === 'sky') col = isNight ? '#132242' : (currentTheme === 'sunset' ? '#6b7ab2' : '#4ca9e8');
+    else if (currentScreen === 'cake') col = isNight ? '#2c3d62' : (currentTheme === 'sunset' ? '#f2c8b0' : '#fff0e6');
     else col = isNight ? '#20345c' : (currentTheme === 'dawn' ? '#78b4e4' : (currentTheme === 'sunset' ? '#5c74b0' : '#56b4e8'));
     metaTheme.setAttribute('content', col);
   }
@@ -131,6 +133,7 @@
     if (currentScreen === 'homes' && window.GlowHomes) window.GlowHomes.setNight(currentTheme);
     if (currentScreen === 'pottery' && window.GlowPottery) window.GlowPottery.setNight(isNight);
     if (currentScreen === 'sky' && window.GlowSky) window.GlowSky.setNight(isNight);
+    if (currentScreen === 'cake' && window.GlowCake) window.GlowCake.setNight(currentTheme);
   }
 
   function getScaledDims() {
@@ -235,12 +238,14 @@
     var hpHomes = document.getElementById('hotspot-homes');
     var hpPottery = document.getElementById('hotspot-pottery');
     var hpSky = document.getElementById('hotspot-sky');
+    var hpCake = document.getElementById('hotspot-cake');
     var hpTree = document.getElementById('hotspot-tree');
 
     if (hpPond) hpPond.addEventListener('click', function (e) { if (didMoveOrPinch || didHold) { e.preventDefault(); return; } window.GlowAudio.playWaterChime(0.45, true); showScreen('pond', true); });
     if (hpHomes) hpHomes.addEventListener('click', function (e) { if (didMoveOrPinch || didHold) { e.preventDefault(); return; } window.GlowAudio.playWoodTap(0.5); showScreen('homes', true); });
     if (hpPottery) hpPottery.addEventListener('click', function (e) { if (didMoveOrPinch || didHold) { e.preventDefault(); return; } window.GlowAudio.playWoodTap(0.65); showScreen('pottery', true); });
     if (hpSky) hpSky.addEventListener('click', function (e) { if (didMoveOrPinch || didHold) { e.preventDefault(); return; } window.GlowAudio.playSkyWind(); showScreen('sky', true); });
+    if (hpCake) hpCake.addEventListener('click', function (e) { if (didMoveOrPinch || didHold) { e.preventDefault(); return; } window.GlowAudio.playToppingPop(); showScreen('cake', true); });
     if (hpTree) hpTree.addEventListener('click', function (e) { if (didMoveOrPinch || didHold) { e.preventDefault(); return; } openTreeModal(); });
 
     var interactive = gardenScene.querySelectorAll('[data-tap]');
@@ -310,6 +315,11 @@
     if (kind === 'balloon') {
       window.GlowAudio.playSkyWind();
       showScreen('sky', true);
+      return;
+    }
+    if (kind === 'bakery') {
+      window.GlowAudio.playToppingPop();
+      showScreen('cake', true);
       return;
     }
     if (kind === 'magictree') {
@@ -492,6 +502,7 @@
     if (currentScreen === 'homes' && window.GlowHomes) window.GlowHomes.stop();
     if (currentScreen === 'pottery' && window.GlowPottery) window.GlowPottery.stop();
     if (currentScreen === 'sky' && window.GlowSky) window.GlowSky.stop();
+    if (currentScreen === 'cake' && window.GlowCake) window.GlowCake.stop();
 
     currentScreen = target;
     updateThemeColor();
@@ -503,11 +514,13 @@
     screenHomes.hidden = target !== 'homes';
     screenPottery.hidden = target !== 'pottery';
     if (screenSky) screenSky.hidden = target !== 'sky';
+    if (screenCake) screenCake.hidden = target !== 'cake';
     screenGarden.classList.toggle('active', isGarden);
     screenPond.classList.toggle('active', target === 'pond');
     screenHomes.classList.toggle('active', target === 'homes');
     screenPottery.classList.toggle('active', target === 'pottery');
     if (screenSky) screenSky.classList.toggle('active', target === 'sky');
+    if (screenCake) screenCake.classList.toggle('active', target === 'cake');
 
     btnSettings.classList.toggle('hidden', !isGarden);
     btnCenter.classList.toggle('hidden', !isGarden);
@@ -548,6 +561,10 @@
       });
     } else if (target === 'sky' && window.GlowSky) {
       window.GlowSky.start(state, isNight, {
+        onToast: showToast
+      });
+    } else if (target === 'cake' && window.GlowCake) {
+      window.GlowCake.start(state, currentTheme, {
         onToast: showToast
       });
     }
@@ -683,12 +700,13 @@
   }
 
   function getClearMessage(cat) {
-    if (cat === 'homes') return 'Erase all saved visitor homes and inside rooms? Your glow drops, fish, pottery, and stars stay safe. Rebuilding homes will not give those glow drops twice.';
+    if (cat === 'homes') return 'Erase all saved visitor homes and inside rooms? Your glow drops, fish, pottery, cakes, and stars stay safe. Rebuilding homes will not give those glow drops twice.';
     if (cat === 'fish') return 'Erase all your painted fish in the pond? Your lily decorations, duckling stars, golden fish reward, and glow drops stay safe.';
     if (cat === 'pottery') return 'Erase all finished pots from your garden shelf? Your pottery stars and glow drops stay safe. Baking again will not give those glow drops twice.';
-    if (cat === 'stars') return 'Erase your best stars in Duckling Rescue, Pottery Match, and Sky Path? Your glow drops and rewards stay safe. Replaying will not give those glow drops twice.';
-    if (cat === 'tree') return 'Reset the Magic Tree to 0 glow drops and clear unlocked rewards (golden fish, rainbow roof, galaxy paint, golden marble, lantern festival)? Your homes, fish, pots, and stars stay safe.';
-    return 'Erase everything (homes, rooms, fish, pots, decorations, sky paths, stars, and Magic Tree rewards)? Your sky time and sound settings stay safe.';
+    if (cat === 'cakes') return 'Erase all saved cakes on your bakery counter and any unfinished cake? Your cake order stars, glow drops, homes, fish, and pots stay safe.';
+    if (cat === 'stars') return 'Erase your best stars in Duckling Rescue, Pottery Match, Sky Path, and Cake Orders? Your glow drops and rewards stay safe. Replaying will not give those glow drops twice.';
+    if (cat === 'tree') return 'Reset the Magic Tree to 0 glow drops and clear unlocked rewards (golden fish, rainbow roof, galaxy paint, golden marble, lantern festival)? Your homes, fish, pots, cakes, and stars stay safe.';
+    return 'Erase everything (homes, rooms, fish, pots, cakes, decorations, sky paths, stars, and Magic Tree rewards)? Your sky time and sound settings stay safe.';
   }
 
   function runClearCategory(cat) {
@@ -704,6 +722,10 @@
       window.GlowState.clearPottery(state);
       renderGarden();
       showToast('Pottery shelf cleared');
+    } else if (cat === 'cakes') {
+      window.GlowState.clearCakes(state);
+      renderGarden();
+      showToast('Cakes cleared');
     } else if (cat === 'stars') {
       window.GlowState.clearStars(state);
       showToast('Game stars cleared');
@@ -938,8 +960,12 @@
       if (window.history && window.history.pushState) { try { window.history.pushState({ screen: currentScreen }, '', '#' + currentScreen); } catch (err) {} }
       return;
     }
+    if (currentScreen === 'cake' && window.GlowCake && window.GlowCake.closeModal && window.GlowCake.closeModal()) {
+      if (window.history && window.history.pushState) { try { window.history.pushState({ screen: currentScreen }, '', '#' + currentScreen); } catch (err) {} }
+      return;
+    }
     var target = (e.state && e.state.screen) ? e.state.screen : 'garden';
-    if (target !== 'pond' && target !== 'homes' && target !== 'pottery' && target !== 'sky') target = 'garden';
+    if (target !== 'pond' && target !== 'homes' && target !== 'pottery' && target !== 'sky' && target !== 'cake') target = 'garden';
     if (target !== currentScreen) showScreen(target, false);
   });
   if (window.history && window.history.replaceState) {
