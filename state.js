@@ -7,6 +7,8 @@
   var MAX_POTS = 12;
   var VISITOR_ORDER = ['snail', 'ladybird', 'hedgehog'];
   var VALID_PATTERNS = ['none', 'stripes', 'dots', 'waves', 'zig'];
+  var VALID_SKY_PIECES = ['windmill', 'bell', 'cloud', 'tunnel'];
+  var SKY_SLOTS = 3;
 
   function defaultState() {
     return {
@@ -18,7 +20,9 @@
         hedgehog: null
       },
       pots: [],        // newest 12 finished pots for the garden shelf
-      potteryStars: {} // { shapeId: 1|2|3 }
+      potteryStars: {}, // { shapeId: 1|2|3 }
+      skyStars: {},     // { '1'..'8': 1|2|3 }
+      skySlots: [null, null, null] // 3 Free Build saved paths
     };
   }
 
@@ -69,6 +73,44 @@
       shapeId: shapeId,
       stars: stars
     };
+  }
+
+  function sanitizeSkySlot(slot) {
+    if (!slot || typeof slot !== 'object') return null;
+    var rails = [];
+    if (Array.isArray(slot.rails)) {
+      for (var r = 0; r < slot.rails.length && rails.length < 40; r++) {
+        var rawPts = slot.rails[r];
+        if (!Array.isArray(rawPts) || rawPts.length < 2) continue;
+        var pts = [];
+        for (var i = 0; i < rawPts.length && pts.length < 320; i++) {
+          var p = rawPts[i];
+          if (!Array.isArray(p) || p.length < 2) continue;
+          var x = Number(p[0]), y = Number(p[1]);
+          if (!isFinite(x) || !isFinite(y)) continue;
+          pts.push([Math.round(Math.max(-200, Math.min(3000, x))), Math.round(Math.max(-200, Math.min(1600, y)))]);
+        }
+        if (pts.length >= 2) rails.push(pts);
+      }
+    }
+    var pieces = [];
+    if (Array.isArray(slot.pieces)) {
+      for (var k = 0; k < slot.pieces.length && pieces.length < 36; k++) {
+        var pc = slot.pieces[k];
+        if (!pc || VALID_SKY_PIECES.indexOf(pc.type) === -1) continue;
+        var px = Number(pc.x), py = Number(pc.y), pdir = Number(pc.dir);
+        if (!isFinite(px) || !isFinite(py)) continue;
+        if (!isFinite(pdir)) pdir = 0;
+        pieces.push({
+          type: pc.type,
+          x: Math.round(Math.max(40, Math.min(2560, px))),
+          y: Math.round(Math.max(40, Math.min(1160, py))),
+          dir: pdir
+        });
+      }
+    }
+    if (rails.length === 0 && pieces.length === 0) return null;
+    return { rails: rails, pieces: pieces };
   }
 
   function loadState() {
@@ -126,6 +168,22 @@
           if (typeof sv === 'number' && sv >= 1 && sv <= 3) {
             state.potteryStars[keys[k]] = Math.floor(sv);
           }
+        }
+      }
+
+      if (parsed.skyStars && typeof parsed.skyStars === 'object') {
+        var sKeys = Object.keys(parsed.skyStars);
+        for (var sk = 0; sk < sKeys.length; sk++) {
+          var lsv = parsed.skyStars[sKeys[sk]];
+          if (/^[1-8]$/.test(sKeys[sk]) && typeof lsv === 'number' && lsv >= 1 && lsv <= 3) {
+            state.skyStars[sKeys[sk]] = Math.floor(lsv);
+          }
+        }
+      }
+
+      if (Array.isArray(parsed.skySlots)) {
+        for (var sl = 0; sl < SKY_SLOTS; sl++) {
+          state.skySlots[sl] = sanitizeSkySlot(parsed.skySlots[sl]);
         }
       }
 
@@ -213,6 +271,30 @@
     return true;
   }
 
+  function setSkyStars(state, levelNum, stars) {
+    var key = String(levelNum);
+    if (!/^[1-8]$/.test(key)) return false;
+    var val = Math.max(0, Math.min(3, Math.floor(Number(stars) || 0)));
+    if (val <= 0) return false;
+    if (!state.skyStars || typeof state.skyStars !== 'object') state.skyStars = {};
+    var prev = state.skyStars[key] || 0;
+    if (val > prev) {
+      state.skyStars[key] = val;
+      saveState(state);
+      return true;
+    }
+    return false;
+  }
+
+  function saveSkySlot(state, slotIndex, data) {
+    if (slotIndex < 0 || slotIndex >= SKY_SLOTS) return false;
+    if (!Array.isArray(state.skySlots)) state.skySlots = [null, null, null];
+    var clean = data ? sanitizeSkySlot(data) : null;
+    state.skySlots[slotIndex] = clean;
+    saveState(state);
+    return true;
+  }
+
   function resetAll() {
     var fresh = defaultState();
     var current = loadState();
@@ -224,6 +306,7 @@
   global.GlowState = {
     MAX_DECORATIONS: MAX_DECORATIONS,
     MAX_POTS: MAX_POTS,
+    SKY_SLOTS: SKY_SLOTS,
     VISITOR_ORDER: VISITOR_ORDER,
     load: loadState,
     save: saveState,
@@ -232,6 +315,8 @@
     getNextVisitor: getNextVisitor,
     allHomesBuilt: allHomesBuilt,
     setHome: setHome,
+    setSkyStars: setSkyStars,
+    saveSkySlot: saveSkySlot,
     resetAll: resetAll
   };
 })(window);

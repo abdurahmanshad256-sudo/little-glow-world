@@ -7,17 +7,21 @@
   var breezeGain = null;
   var streamGain = null;
   var wheelGain = null;
+  var skyBreezeGain = null;
+  var rollGain = null;
+  var rollFilter = null;
   var ambientTimer = null;
   var noiseBuffer = null;
 
   var isMuted = false;
   var isNightMode = false;
-  var currentMood = 'garden'; // 'garden' | 'pond' | 'homes' | 'pottery'
+  var currentMood = 'garden'; // 'garden' | 'pond' | 'homes' | 'pottery' | 'sky'
   var unlocked = false;
   var lastClaySound = 0;
   var lastBrushSound = 0;
 
   var WATER_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+  var SKY_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5];
 
   function ensureContext() {
     if (ctx) return ctx;
@@ -119,6 +123,36 @@
     wheelOsc.start();
     wheelSub.start();
 
+    // 4. Airy high-cloud sky breeze for Sky Marble Path
+    var skySrc = ac.createBufferSource();
+    skySrc.buffer = buf;
+    skySrc.loop = true;
+    var skyBp = ac.createBiquadFilter();
+    skyBp.type = 'bandpass';
+    skyBp.frequency.value = 1050;
+    skyBp.Q.value = 0.65;
+    skyBreezeGain = ac.createGain();
+    skyBreezeGain.gain.value = 0;
+    skySrc.connect(skyBp);
+    skyBp.connect(skyBreezeGain);
+    skyBreezeGain.connect(masterGain);
+    skySrc.start();
+
+    // 5. Soft rolling glass marble hum modulated by contact speed
+    var rollSrc = ac.createBufferSource();
+    rollSrc.buffer = buf;
+    rollSrc.loop = true;
+    rollFilter = ac.createBiquadFilter();
+    rollFilter.type = 'bandpass';
+    rollFilter.frequency.value = 460;
+    rollFilter.Q.value = 2.0;
+    rollGain = ac.createGain();
+    rollGain.gain.value = 0;
+    rollSrc.connect(rollFilter);
+    rollFilter.connect(rollGain);
+    rollGain.connect(masterGain);
+    rollSrc.start();
+
     applyMoodMix();
     scheduleMoodEvent();
   }
@@ -126,12 +160,15 @@
   function applyMoodMix() {
     if (!ctx || !breezeGain || !streamGain || !wheelGain) return;
     var now = ctx.currentTime;
-    var targetBreeze = currentMood === 'garden' ? 0.06 : (currentMood === 'homes' ? 0.025 : 0.015);
+    var targetBreeze = currentMood === 'garden' ? 0.06 : (currentMood === 'homes' ? 0.025 : (currentMood === 'sky' ? 0.012 : 0.015));
     var targetStream = currentMood === 'pond' ? 0.056 : 0.0;
     var targetWheel = currentMood === 'pottery' ? 0.026 : 0.0;
+    var targetSky = currentMood === 'sky' ? 0.042 : 0.0;
     breezeGain.gain.setTargetAtTime(targetBreeze, now, 0.35);
     streamGain.gain.setTargetAtTime(targetStream, now, 0.35);
     wheelGain.gain.setTargetAtTime(targetWheel, now, 0.3);
+    if (skyBreezeGain) skyBreezeGain.gain.setTargetAtTime(targetSky, now, 0.35);
+    if (rollGain && currentMood !== 'sky') rollGain.gain.setTargetAtTime(0, now, 0.08);
   }
 
   function scheduleMoodEvent() {
@@ -521,11 +558,11 @@
       fl.stop(now + 0.48);
       return;
     }
-    if (kind === 'windmill' || kind === 'swing') {
+    if (kind === 'windmill' || kind === 'swing' || kind === 'balloon') {
       var ws = ac.createBufferSource(); ws.buffer = makeNoiseBuffer(ac);
       var wbp = ac.createBiquadFilter(); wbp.type = 'bandpass';
-      wbp.frequency.setValueAtTime(kind === 'windmill' ? 520 : 680, now);
-      wbp.frequency.exponentialRampToValueAtTime(kind === 'windmill' ? 320 : 480, now + 0.42);
+      wbp.frequency.setValueAtTime(kind === 'balloon' ? 420 : (kind === 'windmill' ? 520 : 680), now);
+      wbp.frequency.exponentialRampToValueAtTime(kind === 'balloon' ? 680 : (kind === 'windmill' ? 320 : 480), now + 0.42);
       var wg = ac.createGain();
       wg.gain.setValueAtTime(0.0001, now); wg.gain.linearRampToValueAtTime(0.06, now + 0.08); wg.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
       ws.connect(wbp); wbp.connect(wg); wg.connect(masterGain); ws.start(now); ws.stop(now + 0.52);
@@ -608,10 +645,136 @@
     osc.stop(now + 0.26);
   }
 
+  function updateMarbleRoll(intensity) {
+    if (!ctx || !rollGain || !rollFilter) return;
+    var now = ctx.currentTime;
+    var v = (currentMood === 'sky' && !isMuted && !document.hidden) ? Math.max(0, Math.min(1, Number(intensity) || 0)) : 0;
+    rollGain.gain.setTargetAtTime(v * 0.055, now, 0.05);
+    rollFilter.frequency.setTargetAtTime(320 + v * 520, now, 0.06);
+  }
+
+  function playSkyNote(freq, wave, vol, dur, delay) {
+    unlock();
+    var ac = ensureContext();
+    if (!ac || isMuted) return;
+    var t = ac.currentTime + (delay || 0);
+    var osc = ac.createOscillator();
+    var g = ac.createGain();
+    osc.type = wave || 'sine';
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol || 0.08, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.65));
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t);
+    osc.stop(t + (dur || 0.65) + 0.04);
+  }
+
+  function playSkyBell(noteIdx) {
+    var i = Math.abs(Math.floor(noteIdx || 0)) % SKY_NOTES.length;
+    var f = SKY_NOTES[i];
+    playSkyNote(f, 'sine', 0.09, 0.95, 0);
+    playSkyNote(f * 2.0, 'sine', 0.04, 0.55, 0);
+    playSkyNote(f * 3.0, 'sine', 0.018, 0.25, 0);
+  }
+
+  function playSkyBounce(noteIdx) {
+    unlock();
+    var ac = ensureContext();
+    if (!ac || isMuted) return;
+    var i = Math.abs(Math.floor(noteIdx || 0)) % SKY_NOTES.length;
+    var f = SKY_NOTES[i] * 0.5;
+    var now = ac.currentTime;
+    var osc = ac.createOscillator();
+    var g = ac.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(f * 0.85, now);
+    osc.frequency.exponentialRampToValueAtTime(f * 1.48, now + 0.09);
+    osc.frequency.exponentialRampToValueAtTime(f * 1.12, now + 0.26);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.11, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 0.38);
+    playSkyNote(f * 2.0, 'sine', 0.04, 0.42, 0.01);
+  }
+
+  function playSkyFlick(noteIdx) {
+    var i = Math.abs(Math.floor(noteIdx || 2)) % SKY_NOTES.length;
+    playWoodTap(0.55);
+    playSkyNote(SKY_NOTES[i], 'triangle', 0.06, 0.42, 0.03);
+  }
+
+  function playSkyWind() {
+    unlock();
+    var ac = ensureContext();
+    if (!ac || isMuted) return;
+    var now = ac.currentTime;
+    var src = ac.createBufferSource();
+    src.buffer = makeNoiseBuffer(ac);
+    var bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(620, now);
+    bp.frequency.exponentialRampToValueAtTime(1480, now + 0.22);
+    bp.Q.value = 1.6;
+    var g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.065, now + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(masterGain);
+    src.start(now);
+    src.stop(now + 0.35);
+  }
+
+  function playSkyStar(num) {
+    var base = Math.max(0, Math.min(2, (num || 1) - 1)) * 2;
+    playSkyNote(SKY_NOTES[base], 'sine', 0.08, 0.55, 0);
+    playSkyNote(SKY_NOTES[Math.min(SKY_NOTES.length - 1, base + 2)], 'triangle', 0.06, 0.72, 0.07);
+  }
+
+  function playSkyFloatBack() {
+    unlock();
+    var ac = ensureContext();
+    if (!ac || isMuted) return;
+    var now = ac.currentTime;
+    var osc = ac.createOscillator();
+    var g = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(290, now);
+    osc.frequency.exponentialRampToValueAtTime(590, now + 0.42);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.055, now + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.52);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 0.55);
+  }
+
+  function playSkyWin() {
+    var chord = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    for (var i = 0; i < chord.length; i++) {
+      playSkyNote(chord[i], 'triangle', 0.075, 0.98, i * 0.085);
+      playSkyNote(chord[i] * 2, 'sine', 0.025, 0.55, i * 0.085);
+    }
+  }
+
+  function playSkyErase() {
+    playSkyNote(360, 'sine', 0.05, 0.14, 0);
+  }
+
   function setMuted(muted) {
     isMuted = Boolean(muted);
     if (masterGain && ctx) {
       masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.78, ctx.currentTime, 0.05);
+    }
+    if (isMuted && rollGain && ctx) {
+      rollGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
     }
     if (!isMuted) unlock();
   }
@@ -619,7 +782,7 @@
   function setNightMode(night) { isNightMode = Boolean(night); }
 
   function setMood(mood) {
-    if (mood !== 'garden' && mood !== 'pond' && mood !== 'homes' && mood !== 'pottery') mood = 'garden';
+    if (mood !== 'garden' && mood !== 'pond' && mood !== 'homes' && mood !== 'pottery' && mood !== 'sky') mood = 'garden';
     currentMood = mood;
     applyMoodMix();
     if (unlocked) scheduleMoodEvent();
@@ -646,6 +809,15 @@
     playCelebrate: playCelebrate,
     playGardenTap: playGardenTap,
     playSoftPop: playSoftPop,
-    playFrogPlop: playFrogPlop
+    playFrogPlop: playFrogPlop,
+    updateMarbleRoll: updateMarbleRoll,
+    playSkyBell: playSkyBell,
+    playSkyBounce: playSkyBounce,
+    playSkyFlick: playSkyFlick,
+    playSkyWind: playSkyWind,
+    playSkyStar: playSkyStar,
+    playSkyFloatBack: playSkyFloatBack,
+    playSkyWin: playSkyWin,
+    playSkyErase: playSkyErase
   };
 })(window);

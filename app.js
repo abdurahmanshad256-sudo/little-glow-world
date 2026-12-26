@@ -13,6 +13,7 @@
   var screenPond = document.getElementById('screen-pond');
   var screenHomes = document.getElementById('screen-homes');
   var screenPottery = document.getElementById('screen-pottery');
+  var screenSky = document.getElementById('screen-sky');
 
   var gardenScene = document.getElementById('garden-scene');
   var dragHint = document.getElementById('garden-drag-hint');
@@ -64,6 +65,7 @@
     var col = '#519450';
     if (currentScreen === 'pond') col = isNight ? '#132a40' : '#266f8f';
     else if (currentScreen === 'pottery') col = isNight ? '#2b2a36' : '#c8ad8d';
+    else if (currentScreen === 'sky') col = isNight ? '#132242' : '#4ca9e8';
     else col = isNight ? '#172643' : '#72c2ec';
     metaTheme.setAttribute('content', col);
   }
@@ -81,6 +83,7 @@
     if (currentScreen === 'pond' && window.GlowPond) window.GlowPond.setNight(isNight);
     if (currentScreen === 'homes' && window.GlowHomes) window.GlowHomes.setNight(isNight);
     if (currentScreen === 'pottery' && window.GlowPottery) window.GlowPottery.setNight(isNight);
+    if (currentScreen === 'sky' && window.GlowSky) window.GlowSky.setNight(isNight);
   }
 
   function getScaledDims() {
@@ -184,10 +187,12 @@
     var hpPond = document.getElementById('hotspot-pond');
     var hpHomes = document.getElementById('hotspot-homes');
     var hpPottery = document.getElementById('hotspot-pottery');
+    var hpSky = document.getElementById('hotspot-sky');
 
     if (hpPond) hpPond.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } window.GlowAudio.playWaterChime(0.45, true); showScreen('pond', true); });
     if (hpHomes) hpHomes.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } window.GlowAudio.playWoodTap(0.5); showScreen('homes', true); });
     if (hpPottery) hpPottery.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } window.GlowAudio.playWoodTap(0.65); showScreen('pottery', true); });
+    if (hpSky) hpSky.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } window.GlowAudio.playSkyWind(); showScreen('sky', true); });
 
     var interactive = gardenScene.querySelectorAll('[data-tap]');
     for (var i = 0; i < interactive.length; i++) {
@@ -253,6 +258,11 @@
     e.stopPropagation();
     var target = e.currentTarget;
     var kind = target.getAttribute('data-tap');
+    if (kind === 'balloon') {
+      window.GlowAudio.playSkyWind();
+      showScreen('sky', true);
+      return;
+    }
     window.GlowAudio.playGardenTap(kind);
 
     var d = getScaledDims();
@@ -299,6 +309,7 @@
     if (currentScreen === 'pond' && window.GlowPond) window.GlowPond.stop();
     if (currentScreen === 'homes' && window.GlowHomes) window.GlowHomes.stop();
     if (currentScreen === 'pottery' && window.GlowPottery) window.GlowPottery.stop();
+    if (currentScreen === 'sky' && window.GlowSky) window.GlowSky.stop();
 
     currentScreen = target;
     updateThemeColor();
@@ -309,10 +320,12 @@
     screenPond.hidden = target !== 'pond';
     screenHomes.hidden = target !== 'homes';
     screenPottery.hidden = target !== 'pottery';
+    if (screenSky) screenSky.hidden = target !== 'sky';
     screenGarden.classList.toggle('active', isGarden);
     screenPond.classList.toggle('active', target === 'pond');
     screenHomes.classList.toggle('active', target === 'homes');
     screenPottery.classList.toggle('active', target === 'pottery');
+    if (screenSky) screenSky.classList.toggle('active', target === 'sky');
 
     btnSettings.classList.toggle('hidden', !isGarden);
     btnCenter.classList.toggle('hidden', !isGarden);
@@ -347,6 +360,10 @@
           showToast('New pot on your shelf!');
           goBackToGarden();
         }
+      });
+    } else if (target === 'sky' && window.GlowSky) {
+      window.GlowSky.start(state, isNight, {
+        onToast: showToast
       });
     }
   }
@@ -472,7 +489,7 @@
 
   window.addEventListener('popstate', function (e) {
     var target = (e.state && e.state.screen) ? e.state.screen : 'garden';
-    if (target !== 'pond' && target !== 'homes' && target !== 'pottery') target = 'garden';
+    if (target !== 'pond' && target !== 'homes' && target !== 'pottery' && target !== 'sky') target = 'garden';
     if (target !== currentScreen) showScreen(target, false);
   });
   if (window.history && window.history.replaceState) {

@@ -9,6 +9,7 @@
   var PLOT_POS     = { x: 326,  y: 522 };
   var POTTERY_POS  = { x: 1126, y: 392 };
   var SHELF_POS    = { x: 1126, y: 556 };
+  var BALLOON_POS  = { x: 966,  y: 446 };
 
   // 20 cozy decoration slots framing the village, pond, stream, bridge, and pottery yard
   var DECORATION_SLOTS = [
@@ -295,6 +296,41 @@
     );
   }
 
+  function hotAirBalloonSVG(x, y, isNight) {
+    return (
+      '<g class="garden-tap-obj" data-tap="balloon" transform="translate(' + x + ' ' + y + ')" style="cursor:pointer;">' +
+        '<ellipse cx="0" cy="44" rx="28" ry="8" fill="url(#gw-shadow)"/>' +
+        // Tether rope anchored to a cute little wooden mooring post
+        '<line x1="-18" y1="32" x2="-12" y2="10" stroke="#8a6544" stroke-width="1.8" opacity="0.78"/>' +
+        '<rect x="-22" y="29" width="7" height="14" rx="3" fill="#7d5333" stroke="#54361f" stroke-width="1.4"/>' +
+        '<g class="float-slow tap-bounce-target">' +
+          // Soft evening burner glow
+          '<circle cx="0" cy="3" r="14" fill="url(#gw-glow-amber)" opacity="' + (isNight ? '0.9' : '0.42') + '"/>' +
+          // Basket ropes
+          '<line x1="-9" y1="0" x2="-11" y2="14" stroke="#7d5a3b" stroke-width="1.8"/>' +
+          '<line x1="9" y1="0" x2="11" y2="14" stroke="#7d5a3b" stroke-width="1.8"/>' +
+          // Cozy woven wicker basket
+          '<rect x="-15" y="13" width="30" height="17" rx="5" fill="#d89d60" stroke="#7c4e2a" stroke-width="2.2"/>' +
+          '<line x1="-14" y1="20" x2="14" y2="20" stroke="#8e5a32" stroke-width="1.6" opacity="0.7"/>' +
+          '<line x1="-14" y1="25" x2="14" y2="25" stroke="#8e5a32" stroke-width="1.6" opacity="0.7"/>' +
+          '<rect x="-16" y="11" width="32" height="5" rx="2.5" fill="#b97b45" stroke="#6f4323" stroke-width="1.6"/>' +
+          // Burner flame peep
+          '<ellipse cx="0" cy="6" rx="3.4" ry="5" fill="#ffcf63"/>' +
+          // Rounded colorful 2.5D balloon envelope (rainbow pastel panels!)
+          '<path d="M-12 2 C-34 -16 -36 -56 0 -64 C36 -56 34 -16 12 2 Z" fill="#ff8f8f" stroke="#994246" stroke-width="2.3" stroke-linejoin="round"/>' +
+          '<path d="M-8 2 C-20 -18 -20 -55 0 -64 C20 -55 20 -18 8 2 Z" fill="#ffe17d" opacity="0.95"/>' +
+          '<path d="M-4 2 C-8 -20 -8 -56 0 -64 C8 -56 8 -20 4 2 Z" fill="#77d8f2" opacity="0.95"/>' +
+          // Scalloped cream garland ribbon across middle
+          '<path d="M-29 -28 Q-14 -20 0 -27 Q14 -20 29 -28" fill="none" stroke="#fff9e8" stroke-width="3" stroke-linecap="round"/>' +
+          // Glossy curved highlight
+          '<ellipse cx="-14" cy="-42" rx="7" ry="12" fill="#ffffff" opacity="0.34" transform="rotate(18 -14 -42)"/>' +
+          // Bottom brass ring collar
+          '<rect x="-12" y="-1" width="24" height="5" rx="2.5" fill="#d9a15d" stroke="#784f2b" stroke-width="1.5"/>' +
+        '</g>' +
+      '</g>'
+    );
+  }
+
   function miniPotSVG(pot) {
     if (!pot || !Array.isArray(pot.radii)) return '';
     var ptsL = [], ptsR = [], h = (pot.height || 1.0) * 24;
@@ -476,6 +512,8 @@
           '</g>' +
           // Homes, plot, pottery hut & shelf
           homesHTML + plotHTML + potteryHutSVG(isNight) + potShelfSVG(state.pots) +
+          // Hot-air balloon entrance to Sky Marble Path!
+          hotAirBalloonSVG(BALLOON_POS.x, BALLOON_POS.y, isNight) +
           // NEW TAPPABLE VILLAGE SURPRISES!
           wishingWellSVG(224, 488) +
           birdhouseSVG(546, 392) +
@@ -491,6 +529,7 @@
         '<button id="hotspot-pond" class="world-pill-btn" style="left:' + (POND_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((POND_POS.y + 66) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Pond Ripples"><span>Pond</span></button>' +
         '<button id="hotspot-homes" class="world-pill-btn" style="left:' + (PLOT_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((PLOT_POS.y + 38) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Visitor Homes"><span id="homes-pill-label">' + (global.GlowState.allHomesBuilt(state) ? 'Homes' : 'Build home') + '</span></button>' +
         '<button id="hotspot-pottery" class="world-pill-btn" style="left:' + (POTTERY_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((POTTERY_POS.y + 68) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Magic Pottery Wheel"><span>Pottery</span></button>' +
+        '<button id="hotspot-sky" class="world-pill-btn" style="left:' + (BALLOON_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((BALLOON_POS.y + 42) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Sky Marble Path"><span>Sky Path</span></button>' +
 
         '<div id="garden-fx" class="garden-fx" aria-hidden="true"></div>' +
       '</div>';
@@ -538,6 +577,7 @@
     PLOT_POS: PLOT_POS,
     POTTERY_POS: POTTERY_POS,
     SHELF_POS: SHELF_POS,
+    BALLOON_POS: BALLOON_POS,
     DECORATION_SLOTS: DECORATION_SLOTS,
     decorationSVG: decorationSVG,
     visitorSVG: visitorSVG,
