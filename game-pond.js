@@ -351,36 +351,54 @@
   function drawWaterfall(nowSec) {
     var wx = waterfall.nx * worldW, wy = waterfall.ny * worldH, fw = waterfall.w, fh = 92;
     ctx.save();
-    // Layered natural mossy cliff rocks framing the cascade
-    drawShorelineStone(wx - fw * 0.78, wy + 22, 48, 34, -0.2);
-    drawShorelineStone(wx + fw * 0.76, wy + 20, 52, 36, 0.2);
-    drawShorelineStone(wx - fw * 0.52, wy + 52, 26, 18, 0.4);
-    drawShorelineStone(wx + fw * 0.52, wy + 50, 28, 19, -0.3);
-    ctx.fillStyle = isNight ? '#283f46' : '#6c8568';
-    ctx.beginPath(); ctx.roundRect(wx - fw * 0.68, -10, fw * 1.36, wy + 18, 22); ctx.fill();
+    // Natural layered mossy cliff boulders framing the waterfall (no blocky rectangle!)
+    drawShorelineStone(wx - fw * 0.62, wy + 2, 54, 34, -0.18);
+    drawShorelineStone(wx + fw * 0.62, wy + 4, 56, 36, 0.16);
+    drawShorelineStone(wx - fw * 0.22, wy - 14, 46, 28, -0.08);
+    drawShorelineStone(wx + fw * 0.26, wy - 12, 48, 30, 0.12);
+    drawShorelineStone(wx - fw * 0.88, wy + 26, 40, 28, -0.28);
+    drawShorelineStone(wx + fw * 0.86, wy + 24, 44, 30, 0.24);
+    drawShorelineStone(wx - fw * 0.54, wy + 48, 28, 19, 0.35);
+    drawShorelineStone(wx + fw * 0.54, wy + 46, 30, 20, -0.32);
+
+    // Little mossy grass tufts peeking between the rocks
+    ctx.strokeStyle = isNight ? '#3d7455' : '#529b54';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(wx - fw * 0.82, wy + 6); ctx.quadraticCurveTo(wx - fw * 0.90, wy - 12, wx - fw * 0.78, wy - 20);
+    ctx.moveTo(wx + fw * 0.80, wy + 4); ctx.quadraticCurveTo(wx + fw * 0.88, wy - 14, wx + fw * 0.76, wy - 22);
+    ctx.stroke();
 
     // Cascading glossy water ribbons
     var wg = ctx.createLinearGradient(wx, wy, wx, wy + fh);
-    wg.addColorStop(0, isNight ? '#82cce6' : '#b8f5ff');
+    wg.addColorStop(0, isNight ? '#8ad2eb' : '#c4f7ff');
     wg.addColorStop(0.65, isNight ? '#3d83a8' : '#58c0da');
-    wg.addColorStop(1, 'rgba(225, 252, 255, 0.16)');
+    wg.addColorStop(1, 'rgba(225, 252, 255, 0.14)');
     ctx.fillStyle = wg;
-    ctx.beginPath(); ctx.roundRect(wx - fw * 0.45, wy - 4, fw * 0.9, fh, 18); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(wx - fw * 0.40, wy - 6);
+    ctx.quadraticCurveTo(wx, wy - 12, wx + fw * 0.40, wy - 6);
+    ctx.quadraticCurveTo(wx + fw * 0.48, wy + fh * 0.5, wx + fw * 0.46, wy + fh);
+    ctx.lineTo(wx - fw * 0.46, wy + fh);
+    ctx.quadraticCurveTo(wx - fw * 0.48, wy + fh * 0.5, wx - fw * 0.40, wy - 6);
+    ctx.closePath();
+    ctx.fill();
 
     // Animated falling water streaks
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.68)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.70)'; ctx.lineWidth = 3.8; ctx.lineCap = 'round';
     for (var s = 0; s < 6; s++) {
-      var sx = wx - fw * 0.36 + s * (fw * 0.145);
+      var sx = wx - fw * 0.34 + s * (fw * 0.136);
       var off = ((nowSec * 96 + s * 20) % fh);
-      ctx.beginPath(); ctx.moveTo(sx, wy + off * 0.58); ctx.lineTo(sx, wy + Math.min(fh, off * 0.58 + 28)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx, wy + off * 0.58); ctx.lineTo(sx, wy + Math.min(fh, off * 0.58 + 26)); ctx.stroke();
     }
 
     // Soft foamy plunge pool & mist puffs
     var pulse = Math.sin(nowSec * 4) * 5;
-    ctx.fillStyle = 'rgba(240, 253, 255, 0.62)';
-    ctx.beginPath(); ctx.ellipse(wx, wy + fh - 4, fw * 0.56 + pulse * 0.6, 13, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)'; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.ellipse(wx, wy + fh + 2, fw * 0.8 + pulse, 20 + pulse * 0.2, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(240, 253, 255, 0.66)';
+    ctx.beginPath(); ctx.ellipse(wx, wy + fh - 4, fw * 0.54 + pulse * 0.5, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(wx, wy + fh + 2, fw * 0.78 + pulse, 19 + pulse * 0.2, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
 

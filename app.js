@@ -434,18 +434,21 @@
     if (hasRenderedGarden) layoutGardenWorld();
   });
 
-  // Gently enter true fullscreen inside the installed Android app on first gesture (zero extra buttons!)
-  function handleFirstGesture() {
-    if (!state.muted) { window.GlowAudio.unlock(); window.GlowAudio.setMood(currentScreen); }
+  // Gently enter / restore true fullscreen inside the installed Android app on tap (zero extra buttons!)
+  var audioUnlockedOnce = false;
+  function handleTapAudioAndFullscreen() {
+    if (!audioUnlockedOnce) {
+      audioUnlockedOnce = true;
+      if (!state.muted) { window.GlowAudio.unlock(); window.GlowAudio.setMood(currentScreen); }
+    }
     var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) ||
                        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
                        window.navigator.standalone;
-    if (isStandalone && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+    if (isStandalone && !document.fullscreenElement && document.documentElement.requestFullscreen && window.innerWidth > window.innerHeight) {
       document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(function () {});
     }
-    document.removeEventListener('pointerdown', handleFirstGesture);
   }
-  document.addEventListener('pointerdown', handleFirstGesture, { passive: true });
+  document.addEventListener('pointerdown', handleTapAudioAndFullscreen, { passive: true });
 
   btnMute.addEventListener('click', function () {
     state.muted = !state.muted; window.GlowState.save(state); applyMuteUI();
