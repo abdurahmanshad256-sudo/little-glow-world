@@ -110,6 +110,12 @@
     renderBloomDots();
   }
 
+  function stageSize(stage) {
+    if (stage >= 3) return 26;
+    if (stage === 2) return 19;
+    return 13.5;
+  }
+
   function initCreatures() {
     fish = [
       { x: worldW * 0.34, y: worldH * 0.58, angle: 0.4, speed: 58, size: 20, body: '#fa9e59', shade: '#c76430', spot: '#fff5e0', phase: 0 },
@@ -118,6 +124,25 @@
     ];
     if (stateRef && global.GlowState.hasReward(stateRef, 'fish')) {
       fish.push({ x: worldW * 0.50, y: worldH * 0.54, angle: -0.35, speed: 56, size: 22, body: '#ffe866', shade: '#cf8e16', spot: '#fffef0', phase: 1.0, golden: true });
+    }
+    if (stateRef && Array.isArray(stateRef.myFish)) {
+      for (var i = 0; i < stateRef.myFish.length; i++) {
+        var mf = stateRef.myFish[i];
+        var st = mf.stage || 1;
+        fish.push({
+          myId: mf.id,
+          x: worldW * (0.28 + ((i * 0.13) % 0.5)),
+          y: worldH * (0.36 + ((i * 0.17) % 0.4)),
+          angle: i * 1.1,
+          speed: 52 + (i % 3) * 5,
+          size: stageSize(st),
+          stage: st,
+          body: mf.body,
+          shade: mf.shade,
+          spots: mf.spots || [],
+          phase: i * 0.9
+        });
+      }
     }
     ducks = [
       { x: worldW * 0.36, y: worldH * 0.42, angle: 0.2, speed: 54, scale: 1.0, body: '#fff8ea', head: '#4f9968', phase: 0, wakeT: 0 },
@@ -270,10 +295,24 @@
         }
         goal = foodCrumbs[eatingIdx];
         if (bestD < 18) {
-          spawnRipple(foodCrumbs[eatingIdx].x, foodCrumbs[eatingIdx].y, false, 60);
-          spawnBurst(foodCrumbs[eatingIdx].x, foodCrumbs[eatingIdx].y, '#ffe599', 5);
+          var fxEat = foodCrumbs[eatingIdx].x, fyEat = foodCrumbs[eatingIdx].y;
+          spawnRipple(fxEat, fyEat, false, 60);
+          spawnBurst(fxEat, fyEat, '#ffe599', 5);
           foodCrumbs.splice(eatingIdx, 1);
-          global.GlowAudio.playWaterChime(0.82, false);
+          if (fi.myId && stateRef) {
+            var fedRes = global.GlowState.feedMyFish(stateRef, fi.myId);
+            if (fedRes.grew) {
+              fi.stage = fedRes.stage;
+              fi.size = stageSize(fedRes.stage);
+              spawnBurst(fi.x, fi.y, '#fff5a6', 14);
+              global.GlowAudio.playFishGrow();
+              if (callbacks && callbacks.onToast) callbacks.onToast('Your fish grew bigger!');
+            } else {
+              global.GlowAudio.playWaterChime(0.82, false);
+            }
+          } else {
+            global.GlowAudio.playWaterChime(0.82, false);
+          }
         }
       }
       var desired = fi.angle + Math.sin(nowSec * 0.55 + f * 2.2) * 0.25;
@@ -481,21 +520,34 @@
       ctx.fillStyle = halo;
       ctx.beginPath(); ctx.arc(0, 0, s * 2.1, 0, Math.PI * 2); ctx.fill();
     }
-    // Translucent swaying tail
+    // Translucent swaying tail (extra long flowing veil tail at Stage 3!)
+    var tailLen = fi.stage >= 3 ? 1.32 : (fi.stage === 2 ? 1.12 : 1.0);
     ctx.save(); ctx.translate(-s * 0.88, 0); ctx.rotate(wag);
-    ctx.fillStyle = fi.spot; ctx.globalAlpha = 0.86;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-s * 0.75, -s * 0.58, -s * 1.05, -s * 0.42); ctx.quadraticCurveTo(-s * 0.52, 0, -s * 1.05, s * 0.42); ctx.quadraticCurveTo(-s * 0.75, s * 0.58, 0, 0); ctx.fill(); ctx.restore();
+    ctx.fillStyle = fi.spot || 'rgba(255,250,235,0.88)'; ctx.globalAlpha = 0.86;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-s * 0.75 * tailLen, -s * 0.62 * tailLen, -s * 1.05 * tailLen, -s * 0.44 * tailLen); ctx.quadraticCurveTo(-s * 0.52, 0, -s * 1.05 * tailLen, s * 0.44 * tailLen); ctx.quadraticCurveTo(-s * 0.75 * tailLen, s * 0.62 * tailLen, 0, 0); ctx.fill(); ctx.restore();
     // Side pectoral fins
-    ctx.fillStyle = fi.spot; ctx.globalAlpha = 0.72;
-    ctx.beginPath(); ctx.ellipse(s * 0.14, -s * 0.52, s * 0.38, s * 0.18, -0.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(s * 0.14, s * 0.52, s * 0.38, s * 0.18, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = fi.spot || 'rgba(255,250,235,0.8)'; ctx.globalAlpha = 0.72;
+    ctx.beginPath(); ctx.ellipse(s * 0.14, -s * 0.52, s * 0.38 * (fi.stage >= 3 ? 1.25 : 1), s * 0.18, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(s * 0.14, s * 0.52, s * 0.38 * (fi.stage >= 3 ? 1.25 : 1), s * 0.18, 0.5, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
     // Shaded koi body
     var fg = ctx.createLinearGradient(0, -s * 0.5, 0, s * 0.5);
     fg.addColorStop(0, fi.body); fg.addColorStop(1, fi.shade);
     ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(0, 0, s * 1.06, s * 0.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = fi.spot; ctx.beginPath(); ctx.ellipse(s * 0.16, -s * 0.08, s * 0.4, s * 0.22, 0.25, 0, Math.PI * 2); ctx.fill();
-    if (fi.golden) {
+    // Painted custom spots (clipped neatly inside fish body!)
+    if (fi.spots && fi.spots.length > 0) {
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(0, 0, s * 1.02, s * 0.47, 0, 0, Math.PI * 2); ctx.clip();
+      for (var sp = 0; sp < fi.spots.length; sp++) {
+        var pt = fi.spots[sp];
+        ctx.fillStyle = pt.c;
+        ctx.beginPath(); ctx.arc(pt.x * s, pt.y * s, pt.r * s, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    } else if (fi.spot) {
+      ctx.fillStyle = fi.spot; ctx.beginPath(); ctx.ellipse(s * 0.16, -s * 0.08, s * 0.4, s * 0.22, 0.25, 0, Math.PI * 2); ctx.fill();
+    }
+    if (fi.golden || fi.stage >= 3) {
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
       ctx.beginPath(); ctx.arc(-s * 0.15, -s * 0.12, 2.5, 0, Math.PI * 2); ctx.fill();
     }
@@ -711,7 +763,11 @@
     if (celebEl) celebEl.classList.add('hidden');
   }
 
+  function refreshFish() {
+    initCreatures();
+  }
+
   function setNight(nightMode) { isNight = Boolean(nightMode); }
 
-  global.GlowPond = { start: start, stop: stop, setNight: setNight };
+  global.GlowPond = { start: start, stop: stop, setNight: setNight, refreshFish: refreshFish };
 })(window);

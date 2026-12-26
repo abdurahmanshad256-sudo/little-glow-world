@@ -9,6 +9,9 @@
   var VALID_PATTERNS = ['none', 'stripes', 'dots', 'waves', 'zig'];
   var VALID_SKY_PIECES = ['windmill', 'bell', 'cloud', 'tunnel'];
   var SKY_SLOTS = 3;
+  var MAX_MY_FISH = 6;
+  var VALID_HOME_OUT_TYPES = ['block', 'roof_acorn', 'roof_leaf', 'roof_berry', 'roof_rainbow', 'door_arch', 'door_round', 'door_petal', 'window_round', 'window_square', 'chimney'];
+  var VALID_HOME_IN_TYPES = ['bed', 'chair', 'table', 'lamp', 'rug', 'plant'];
 
   var REWARD_MILESTONES = [
     { id: 'fish',     drops: 5,  title: 'Golden fish',      where: 'Pond' },
@@ -30,10 +33,23 @@
         ladybird: null,
         hedgehog: null
       },
+      homeCustom: {
+        snail: null,
+        ladybird: null,
+        hedgehog: null
+      },
+      homeRooms: {
+        snail: null,
+        ladybird: null,
+        hedgehog: null
+      },
       pots: [],        // newest 12 finished pots for the garden shelf
       potteryStars: {}, // { shapeId: 1|2|3 }
       skyStars: {},     // { '1'..'8': 1|2|3 }
       skySlots: [null, null, null], // 3 Free Build saved paths
+      ducklingStars: {}, // { '1'..'8': 1|2|3 }
+      myFish: [],        // up to 6 player-painted fish { id, body, shade, spots, feeds, stage }
+      hintsSeen: {},     // { duckling, myfish, homeOut, homeIn }
       glowDrops: 0,
       glowMigrated: false,
       glowCredits: {
@@ -41,7 +57,8 @@
         homes: { snail: false, ladybird: false, hedgehog: false },
         potsBaked: 0,
         potteryStars: {},
-        skyStars: {}
+        skyStars: {},
+        ducklingStars: {}
       },
       rewardsSeen: {},
       festivalOn: false,
@@ -138,6 +155,75 @@
     return { rails: rails, pieces: pieces };
   }
 
+  function sanitizeHex(val, fallback) {
+    return (typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val)) ? val : fallback;
+  }
+
+  function sanitizeMyFish(f) {
+    if (!f || typeof f !== 'object') return null;
+    var id = (typeof f.id === 'string' && f.id.length > 0 && f.id.length < 32) ? f.id : ('f' + Math.floor(Math.random() * 1e9));
+    var body = sanitizeHex(f.body, '#ff9c5e');
+    var shade = sanitizeHex(f.shade, '#cc5e2c');
+    var feeds = Math.max(0, Math.min(999, Math.floor(Number(f.feeds) || 0)));
+    var stage = feeds >= 6 ? 3 : (feeds >= 3 ? 2 : 1);
+    var spots = [];
+    if (Array.isArray(f.spots)) {
+      for (var i = 0; i < f.spots.length && spots.length < 28; i++) {
+        var sp = f.spots[i];
+        if (!sp || typeof sp !== 'object') continue;
+        var sx = Number(sp.x), sy = Number(sp.y), sr = Number(sp.r);
+        if (!isFinite(sx) || !isFinite(sy)) continue;
+        spots.push({
+          x: Math.max(-0.9, Math.min(0.9, sx)),
+          y: Math.max(-0.46, Math.min(0.46, sy)),
+          r: isFinite(sr) ? Math.max(0.05, Math.min(0.24, sr)) : 0.12,
+          c: sanitizeHex(sp.c, '#fff6dc')
+        });
+      }
+    }
+    return { id: id, body: body, shade: shade, spots: spots, feeds: feeds, stage: stage };
+  }
+
+  function sanitizeHomeCustom(data) {
+    if (!data || typeof data !== 'object' || !Array.isArray(data.items)) return null;
+    var items = [];
+    for (var i = 0; i < data.items.length && items.length < 28; i++) {
+      var it = data.items[i];
+      if (!it || VALID_HOME_OUT_TYPES.indexOf(it.type) === -1) continue;
+      var col = Math.max(0, Math.min(5, Math.round(Number(it.col) || 0)));
+      var row = Math.max(0, Math.min(4, Math.round(Number(it.row) || 0)));
+      items.push({
+        type: it.type,
+        col: col,
+        row: row,
+        color: sanitizeHex(it.color, it.type === 'block' ? '#f3e5c7' : (it.type.indexOf('roof') === 0 ? '#de6d67' : '#a87046'))
+      });
+    }
+    return items.length > 0 ? { items: items } : null;
+  }
+
+  function sanitizeHomeRoom(data) {
+    if (!data || typeof data !== 'object') return null;
+    var wallColor = sanitizeHex(data.wallColor, '#f7ebd5');
+    var floorColor = sanitizeHex(data.floorColor, '#c79260');
+    var items = [];
+    if (Array.isArray(data.items)) {
+      for (var i = 0; i < data.items.length && items.length < 20; i++) {
+        var it = data.items[i];
+        if (!it || VALID_HOME_IN_TYPES.indexOf(it.type) === -1) continue;
+        var nx = Number(it.x), ny = Number(it.y);
+        if (!isFinite(nx) || !isFinite(ny)) continue;
+        items.push({
+          type: it.type,
+          x: Math.max(0.08, Math.min(0.92, nx)),
+          y: Math.max(0.32, Math.min(0.90, ny)),
+          color: sanitizeHex(it.color, '#d88c72')
+        });
+      }
+    }
+    return { wallColor: wallColor, floorColor: floorColor, items: items };
+  }
+
   function loadState() {
     try {
       var raw = global.localStorage.getItem(STORAGE_KEY);
@@ -212,6 +298,44 @@
         }
       }
 
+      if (parsed.ducklingStars && typeof parsed.ducklingStars === 'object') {
+        var dKeys = Object.keys(parsed.ducklingStars);
+        for (var dk = 0; dk < dKeys.length; dk++) {
+          var dsv = parsed.ducklingStars[dKeys[dk]];
+          if (/^[1-8]$/.test(dKeys[dk]) && typeof dsv === 'number' && dsv >= 1 && dsv <= 3) {
+            state.ducklingStars[dKeys[dk]] = Math.floor(dsv);
+          }
+        }
+      }
+
+      if (Array.isArray(parsed.myFish)) {
+        for (var mf = 0; mf < parsed.myFish.length && state.myFish.length < MAX_MY_FISH; mf++) {
+          var cmf = sanitizeMyFish(parsed.myFish[mf]);
+          if (cmf) state.myFish.push(cmf);
+        }
+      }
+
+      if (parsed.homeCustom && typeof parsed.homeCustom === 'object') {
+        for (var hc = 0; hc < VISITOR_ORDER.length; hc++) {
+          var hv = VISITOR_ORDER[hc];
+          state.homeCustom[hv] = sanitizeHomeCustom(parsed.homeCustom[hv]);
+        }
+      }
+
+      if (parsed.homeRooms && typeof parsed.homeRooms === 'object') {
+        for (var hr = 0; hr < VISITOR_ORDER.length; hr++) {
+          var hrv = VISITOR_ORDER[hr];
+          state.homeRooms[hrv] = sanitizeHomeRoom(parsed.homeRooms[hrv]);
+        }
+      }
+
+      if (parsed.hintsSeen && typeof parsed.hintsSeen === 'object') {
+        var hk = Object.keys(parsed.hintsSeen);
+        for (var hi = 0; hi < hk.length; hi++) {
+          if (parsed.hintsSeen[hk[hi]]) state.hintsSeen[hk[hi]] = true;
+        }
+      }
+
       if (parsed.rewardsSeen && typeof parsed.rewardsSeen === 'object') {
         var rKeys = Object.keys(parsed.rewardsSeen);
         for (var rk = 0; rk < rKeys.length; rk++) {
@@ -244,6 +368,12 @@
             var sk2 = Object.keys(gc.skyStars);
             for (var si = 0; si < sk2.length; si++) {
               state.glowCredits.skyStars[sk2[si]] = Math.max(0, Math.min(3, Math.floor(Number(gc.skyStars[sk2[si]]) || 0)));
+            }
+          }
+          if (gc.ducklingStars && typeof gc.ducklingStars === 'object') {
+            var dck = Object.keys(gc.ducklingStars);
+            for (var dci = 0; dci < dck.length; dci++) {
+              state.glowCredits.ducklingStars[dck[dci]] = Math.max(0, Math.min(3, Math.floor(Number(gc.ducklingStars[dck[dci]]) || 0)));
             }
           }
         }
@@ -497,6 +627,104 @@
     return true;
   }
 
+  function setDucklingStars(state, levelNum, stars) {
+    var key = String(levelNum);
+    if (!/^[1-8]$/.test(key)) return false;
+    var val = Math.max(0, Math.min(3, Math.floor(Number(stars) || 0)));
+    if (val <= 0) return false;
+    if (!state.ducklingStars || typeof state.ducklingStars !== 'object') state.ducklingStars = {};
+    if (!state.glowCredits) state.glowCredits = defaultState().glowCredits;
+    if (!state.glowCredits.ducklingStars) state.glowCredits.ducklingStars = {};
+    var prev = state.ducklingStars[key] || 0;
+    var prevCred = state.glowCredits.ducklingStars[key] || 0;
+    var improved = false;
+    if (val > prev) {
+      state.ducklingStars[key] = val;
+      improved = true;
+    }
+    if (val > prevCred) {
+      earnDrops(state, val - prevCred);
+      state.glowCredits.ducklingStars[key] = val;
+      improved = true;
+    }
+    if (improved) saveState(state);
+    return improved;
+  }
+
+  function saveMyFish(state, fishObj) {
+    var clean = sanitizeMyFish(fishObj);
+    if (!clean) return null;
+    if (!Array.isArray(state.myFish)) state.myFish = [];
+    for (var i = 0; i < state.myFish.length; i++) {
+      if (state.myFish[i].id === clean.id) {
+        clean.feeds = Math.max(clean.feeds, state.myFish[i].feeds || 0);
+        clean.stage = clean.feeds >= 6 ? 3 : (clean.feeds >= 3 ? 2 : 1);
+        state.myFish[i] = clean;
+        saveState(state);
+        return clean;
+      }
+    }
+    if (state.myFish.length >= MAX_MY_FISH) return null;
+    state.myFish.push(clean);
+    saveState(state);
+    return clean;
+  }
+
+  function deleteMyFish(state, fishId) {
+    if (!Array.isArray(state.myFish)) return false;
+    var before = state.myFish.length;
+    state.myFish = state.myFish.filter(function (f) { return f.id !== fishId; });
+    if (state.myFish.length !== before) {
+      saveState(state);
+      return true;
+    }
+    return false;
+  }
+
+  function feedMyFish(state, fishId) {
+    if (!Array.isArray(state.myFish)) return { fed: false, grew: false, stage: 1 };
+    for (var i = 0; i < state.myFish.length; i++) {
+      var f = state.myFish[i];
+      if (f.id === fishId) {
+        var oldStage = f.stage || 1;
+        f.feeds = (f.feeds || 0) + 1;
+        f.stage = f.feeds >= 6 ? 3 : (f.feeds >= 3 ? 2 : 1);
+        saveState(state);
+        return { fed: true, grew: f.stage > oldStage, stage: f.stage };
+      }
+    }
+    return { fed: false, grew: false, stage: 1 };
+  }
+
+  function setHomeCustom(state, visitor, data) {
+    if (VISITOR_ORDER.indexOf(visitor) === -1) return false;
+    if (!state.homeCustom || typeof state.homeCustom !== 'object') {
+      state.homeCustom = { snail: null, ladybird: null, hedgehog: null };
+    }
+    state.homeCustom[visitor] = data ? sanitizeHomeCustom(data) : null;
+    saveState(state);
+    return true;
+  }
+
+  function setHomeRoom(state, visitor, data) {
+    if (VISITOR_ORDER.indexOf(visitor) === -1) return false;
+    if (!state.homeRooms || typeof state.homeRooms !== 'object') {
+      state.homeRooms = { snail: null, ladybird: null, hedgehog: null };
+    }
+    state.homeRooms[visitor] = data ? sanitizeHomeRoom(data) : null;
+    saveState(state);
+    return true;
+  }
+
+  function markHintSeen(state, key) {
+    if (!state || !key) return;
+    if (!state.hintsSeen) state.hintsSeen = {};
+    if (!state.hintsSeen[key]) {
+      state.hintsSeen[key] = true;
+      saveState(state);
+    }
+  }
+
   function resetAll() {
     var fresh = defaultState();
     fresh.glowMigrated = true;
@@ -512,6 +740,7 @@
     MAX_DECORATIONS: MAX_DECORATIONS,
     MAX_POTS: MAX_POTS,
     SKY_SLOTS: SKY_SLOTS,
+    MAX_MY_FISH: MAX_MY_FISH,
     VISITOR_ORDER: VISITOR_ORDER,
     REWARD_MILESTONES: REWARD_MILESTONES,
     load: loadState,
@@ -522,8 +751,15 @@
     getNextVisitor: getNextVisitor,
     allHomesBuilt: allHomesBuilt,
     setHome: setHome,
+    setHomeCustom: setHomeCustom,
+    setHomeRoom: setHomeRoom,
     setSkyStars: setSkyStars,
     saveSkySlot: saveSkySlot,
+    setDucklingStars: setDucklingStars,
+    saveMyFish: saveMyFish,
+    deleteMyFish: deleteMyFish,
+    feedMyFish: feedMyFish,
+    markHintSeen: markHintSeen,
     hasReward: hasReward,
     isRewardNew: isRewardNew,
     markRewardSeen: markRewardSeen,

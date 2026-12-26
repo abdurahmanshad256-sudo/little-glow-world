@@ -792,6 +792,67 @@
     }
   }
 
+  var lastSwishTime = 0;
+  function playCurrentSwish() {
+    var nowMs = performance.now();
+    if (nowMs - lastSwishTime < 150) return;
+    lastSwishTime = nowMs;
+    unlock();
+    var ac = ensureContext();
+    if (!ac || isMuted) return;
+    var now = ac.currentTime;
+    var src = ac.createBufferSource();
+    src.buffer = makeNoiseBuffer(ac);
+    var bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(520, now);
+    bp.frequency.exponentialRampToValueAtTime(1040, now + 0.14);
+    bp.Q.value = 1.6;
+    var g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.042, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    src.connect(bp); bp.connect(g); g.connect(masterGain);
+    src.start(now); src.stop(now + 0.2);
+  }
+
+  function playDuckChirp(happy) {
+    unlock();
+    var ac = ensureContext();
+    if (!ac || isMuted) return;
+    var now = ac.currentTime;
+    var count = happy ? 2 : 1;
+    for (var i = 0; i < count; i++) {
+      var t = now + i * 0.11;
+      var osc = ac.createOscillator();
+      var g = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(happy ? 980 : 760, t);
+      osc.frequency.exponentialRampToValueAtTime(happy ? 1380 : 1080, t + 0.07);
+      osc.frequency.exponentialRampToValueAtTime(happy ? 1120 : 880, t + 0.14);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.068, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+      osc.connect(g); g.connect(masterGain);
+      osc.start(t); osc.stop(t + 0.18);
+    }
+  }
+
+  function playFishGrow() {
+    var notes = [659.25, 783.99, 1046.5];
+    for (var i = 0; i < notes.length; i++) {
+      playSkyNote(notes[i], 'sine', 0.07, 0.55, i * 0.08);
+    }
+  }
+
+  function playRoomTap(kind) {
+    if (kind === 'lamp') { playSkyBell(5); return; }
+    if (kind === 'plant') { playSkyNote(783.99, 'sine', 0.06, 0.45, 0); return; }
+    if (kind === 'bed') { playSkyNote(392.0, 'sine', 0.055, 0.55, 0); playSkyNote(523.25, 'sine', 0.04, 0.65, 0.12); return; }
+    if (kind === 'rug') { playSoftPop(); return; }
+    playWoodTap(kind === 'chair' ? 0.52 : 0.42);
+  }
+
   function setMuted(muted) {
     isMuted = Boolean(muted);
     if (masterGain && ctx) {
@@ -845,6 +906,10 @@
     playSkyErase: playSkyErase,
     playGlowDropChime: playGlowDropChime,
     playRewardFanfare: playRewardFanfare,
-    playFestivalToggle: playFestivalToggle
+    playFestivalToggle: playFestivalToggle,
+    playCurrentSwish: playCurrentSwish,
+    playDuckChirp: playDuckChirp,
+    playFishGrow: playFishGrow,
+    playRoomTap: playRoomTap
   };
 })(window);

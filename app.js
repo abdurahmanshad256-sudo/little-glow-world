@@ -443,7 +443,11 @@
     closeSettings();
     closeTreeModal();
     stopGlide();
-    if (currentScreen === 'pond' && window.GlowPond) window.GlowPond.stop();
+    if (currentScreen === 'pond') {
+      if (window.GlowPond) window.GlowPond.stop();
+      if (window.GlowDucklings) window.GlowDucklings.stop();
+      if (window.GlowFishStudio) window.GlowFishStudio.close();
+    }
     if (currentScreen === 'homes' && window.GlowHomes) window.GlowHomes.stop();
     if (currentScreen === 'pottery' && window.GlowPottery) window.GlowPottery.stop();
     if (currentScreen === 'sky' && window.GlowSky) window.GlowSky.stop();
@@ -483,10 +487,8 @@
       if (flight && flight.drops > 0) {
         setTimeout(function () { flyDropsToTree(flight.drops, flight.unlocked); }, 220);
       }
-    } else if (target === 'pond' && window.GlowPond) {
-      window.GlowPond.start(state, isNight, {
-        onReward: function (item) { showToast('New ' + item.type + ' in your garden'); }
-      });
+    } else if (target === 'pond') {
+      openPondModePicker();
     } else if (target === 'homes' && window.GlowHomes) {
       window.GlowHomes.start(state, isNight, {
         onDone: function (visitor, isRedecorate) {
@@ -509,6 +511,86 @@
       });
     }
   }
+
+  var pondToastTimer = null;
+  function showPondToast(msg) {
+    var el = document.getElementById('pond-toast');
+    if (!el) return;
+    if (pondToastTimer) clearTimeout(pondToastTimer);
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    pondToastTimer = setTimeout(function () { el.classList.add('hidden'); }, 2200);
+  }
+
+  function openPondModePicker() {
+    var picker = document.getElementById('pond-mode-picker');
+    var topBar = document.getElementById('pond-top-bar');
+    var duckSub = document.getElementById('pond-rescue-sub');
+    var fishSub = document.getElementById('pond-fish-sub');
+    if (duckSub) {
+      var sum = 0;
+      if (state.ducklingStars) {
+        Object.keys(state.ducklingStars).forEach(function (k) { sum += state.ducklingStars[k] || 0; });
+      }
+      duckSub.textContent = '8 levels · ★ ' + sum + '/24';
+    }
+    if (fishSub) {
+      var fc = Array.isArray(state.myFish) ? state.myFish.length : 0;
+      fishSub.textContent = fc > 0 ? (fc + '/6 painted · Lilies') : 'Paint & feed · Lilies';
+    }
+    if (topBar) topBar.classList.add('hidden');
+    if (picker) picker.classList.remove('hidden');
+    // Render calm ambient pond backdrop behind the picker
+    if (window.GlowPond) window.GlowPond.start(state, isNight, { onToast: showPondToast });
+    if (window.GlowDucklings) window.GlowDucklings.stop();
+  }
+
+  function setPondMode(mode) {
+    var picker = document.getElementById('pond-mode-picker');
+    var topBar = document.getElementById('pond-top-bar');
+    var duckView = document.getElementById('pond-duck-view');
+    var fishView = document.getElementById('pond-fish-view');
+    var duckBar = document.getElementById('duck-level-bar');
+    var btnR = document.getElementById('btn-pond-mode-rescue');
+    var btnF = document.getElementById('btn-pond-mode-fish');
+
+    if (picker) picker.classList.add('hidden');
+    if (topBar) topBar.classList.remove('hidden');
+    if (btnR) btnR.classList.toggle('active', mode === 'rescue');
+    if (btnF) btnF.classList.toggle('active', mode === 'fish');
+    if (duckBar) duckBar.classList.toggle('hidden', mode !== 'rescue');
+    if (duckView) duckView.classList.toggle('hidden', mode !== 'rescue');
+    if (fishView) fishView.classList.toggle('hidden', mode !== 'fish');
+
+    if (mode === 'rescue') {
+      if (window.GlowPond) window.GlowPond.stop();
+      if (window.GlowDucklings) window.GlowDucklings.start(state, isNight);
+    } else {
+      if (window.GlowDucklings) window.GlowDucklings.stop();
+      if (window.GlowPond) window.GlowPond.start(state, isNight, { onToast: showPondToast });
+    }
+  }
+
+  (function bindPondModeUI() {
+    var pr = document.getElementById('btn-pick-rescue');
+    var pf = document.getElementById('btn-pick-fish');
+    var mr = document.getElementById('btn-pond-mode-rescue');
+    var mf = document.getElementById('btn-pond-mode-fish');
+    var bp = document.getElementById('btn-open-fish-studio');
+    if (pr) pr.addEventListener('click', function () { window.GlowAudio.playDuckChirp(true); setPondMode('rescue'); });
+    if (pf) pf.addEventListener('click', function () { window.GlowAudio.playWaterChime(0.6, true); setPondMode('fish'); });
+    if (mr) mr.addEventListener('click', function () { window.GlowAudio.playSoftPop(); setPondMode('rescue'); });
+    if (mf) mf.addEventListener('click', function () { window.GlowAudio.playSoftPop(); setPondMode('fish'); });
+    if (bp) bp.addEventListener('click', function () {
+      window.GlowAudio.playSoftPop();
+      if (window.GlowFishStudio) {
+        window.GlowFishStudio.open(state, function (msg) {
+          if (window.GlowPond) window.GlowPond.refreshFish();
+          if (msg) showPondToast(msg);
+        });
+      }
+    });
+  })();
 
   function goBackToGarden() {
     if (currentScreen === 'garden') return;

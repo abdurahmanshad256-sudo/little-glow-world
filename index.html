@@ -99,59 +99,186 @@
       <div id="garden-toast" class="garden-toast hidden" role="status" aria-live="polite"></div>
     </main>
 
-    <!-- SCREEN 2: GAME 1 - POND RIPPLES (bigger than screen, draggable, ducks, hidden frog, waterfall) -->
-    <section id="screen-pond" class="screen" aria-label="Pond Ripples game" hidden>
-      <div id="pond-new-badge" class="reward-pill-new hidden" aria-live="polite">NEW · Golden fish!</div>
-      <div class="pond-bloom-dots" id="pond-bloom-dots" aria-label="Lily buds opened"></div>
-      <canvas id="pond-canvas" class="pond-canvas"></canvas>
-      <div id="pond-hint" class="gentle-hint" aria-hidden="true">Tap ripple · Hold fish food · Drag/pinch</div>
-      <div id="pond-celebration" class="pond-celebration hidden" aria-live="polite"></div>
+    <!-- SCREEN 2: GAME 1 - POND (Duckling Rescue + My Fish) -->
+    <section id="screen-pond" class="screen" aria-label="Pond games" hidden>
+      <!-- Top-center switcher pill (clear of < Garden and Mute) -->
+      <div id="pond-top-bar" class="pond-top-bar hidden">
+        <div class="pond-mode-switch" role="group" aria-label="Pond mode">
+          <button id="btn-pond-mode-rescue" class="pond-mode-btn" type="button">Rescue</button>
+          <button id="btn-pond-mode-fish" class="pond-mode-btn active" type="button">My Fish</button>
+        </div>
+        <div id="duck-level-bar" class="pond-level-bar hidden">
+          <button id="btn-duck-prev" class="mini-pill-btn" type="button" aria-label="Previous level">‹</button>
+          <span id="duck-level-label" class="sky-level-label">L1</span>
+          <span id="duck-level-stars" class="sky-level-stars" aria-label="Best stars">☆☆☆</span>
+          <button id="btn-duck-next" class="mini-pill-btn" type="button" aria-label="Next level">›</button>
+          <button id="btn-duck-reset" class="mini-pill-btn" type="button" aria-label="Restart level" title="Restart">↻</button>
+        </div>
+      </div>
+
+      <!-- Friendly 2-choice opener whenever entering the pond -->
+      <div id="pond-mode-picker" class="pond-mode-picker">
+        <div class="pond-picker-card">
+          <h2>Pond</h2>
+          <div class="pond-picker-choices">
+            <button id="btn-pick-rescue" class="pond-choice-tile" type="button">
+              <svg viewBox="0 0 64 48" width="60" height="46" aria-hidden="true">
+                <ellipse cx="32" cy="36" rx="22" ry="7" fill="rgba(42,130,158,0.22)"/>
+                <ellipse cx="26" cy="28" rx="14" ry="10.5" fill="#ffd94a" stroke="#a67210" stroke-width="2"/>
+                <circle cx="38" cy="21" r="8.5" fill="#ffe96e" stroke="#a67210" stroke-width="2"/>
+                <ellipse cx="47" cy="22" rx="5.5" ry="3.2" fill="#f29b41"/>
+                <circle cx="41" cy="19" r="1.6" fill="#2c2414"/>
+              </svg>
+              <span class="pond-choice-title">Duckling Rescue</span>
+              <span id="pond-rescue-sub" class="pond-choice-sub">8 levels · ★ 0/24</span>
+            </button>
+
+            <button id="btn-pick-fish" class="pond-choice-tile" type="button">
+              <svg viewBox="0 0 64 48" width="60" height="46" aria-hidden="true">
+                <ellipse cx="32" cy="36" rx="22" ry="7" fill="rgba(42,130,158,0.22)"/>
+                <path d="M16 24 L6 14 V34 Z" fill="#fff3d6" stroke="#b86b35" stroke-width="1.6" stroke-linejoin="round"/>
+                <ellipse cx="34" cy="24" rx="18" ry="10" fill="#ff9e60" stroke="#b85a26" stroke-width="2"/>
+                <circle cx="30" cy="21" r="4" fill="#fff6e0"/>
+                <circle cx="45" cy="21" r="2" fill="#2d201a"/>
+              </svg>
+              <span class="pond-choice-title">My Fish</span>
+              <span id="pond-fish-sub" class="pond-choice-sub">Paint &amp; feed · Lilies</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode A: Duckling Rescue -->
+      <div id="pond-duck-view" class="pond-subview hidden">
+        <canvas id="duckling-canvas" class="pond-canvas"></canvas>
+        <div id="duck-hint" class="pond-center-hint" aria-hidden="true">Swipe water to guide ducklings to Mum</div>
+        <div id="duck-win-card" class="pottery-done-card hidden" aria-live="polite">
+          <div id="duck-win-stars" class="result-stars">★★★</div>
+          <div id="duck-win-text" class="result-text">All ducklings safe!</div>
+          <div class="result-actions">
+            <button id="btn-duck-replay" class="soft-btn calm-btn-sm" type="button">Replay</button>
+            <button id="btn-duck-next-win" class="soft-btn done-btn-sm" type="button">Next level</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode B: My Fish + Existing Pond (lilies, golden fish, waterfall, frog) -->
+      <div id="pond-fish-view" class="pond-subview">
+        <div id="pond-new-badge" class="reward-pill-new hidden" aria-live="polite">NEW · Golden fish!</div>
+        <div class="pond-bloom-dots" id="pond-bloom-dots" aria-label="Lily buds opened"></div>
+        <canvas id="pond-canvas" class="pond-canvas"></canvas>
+        <div id="pond-hint" class="gentle-hint" aria-hidden="true">Tap ripple · Hold food · Drag/pinch</div>
+        <button id="btn-open-fish-studio" class="pond-paint-btn" type="button">Paint Fish</button>
+        <div id="pond-celebration" class="pond-celebration hidden" aria-live="polite"></div>
+      </div>
+
+      <div id="pond-toast" class="sky-toast hidden" role="status" aria-live="polite"></div>
     </section>
 
-    <!-- SCREEN 3: GAME 2 - HOMES FOR LITTLE VISITORS (House left, choices right, no dragging) -->
+    <!-- MY FISH PAINT STUDIO MODAL -->
+    <div id="modal-fish-studio" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Paint your fish">
+      <div class="modal-card fish-studio-card">
+        <div class="fish-studio-left">
+          <canvas id="fish-paint-canvas" width="280" height="190" class="fish-paint-canvas"></canvas>
+          <span id="fish-stage-pill" class="fish-stage-pill">Stage 1/3 · Baby</span>
+        </div>
+        <div class="fish-studio-right">
+          <div class="fish-studio-head">
+            <h3>Paint Fish</h3>
+            <button id="btn-fish-close" class="mini-pill-btn" type="button" aria-label="Close">×</button>
+          </div>
+          <div id="fish-studio-slots" class="fish-studio-slots" aria-label="Fish slots"></div>
+          <div class="fish-brush-row">
+            <button id="btn-fish-body" class="fish-brush-btn" type="button">Body</button>
+            <button id="btn-fish-spot" class="fish-brush-btn active" type="button">Spots</button>
+            <button id="btn-fish-clear-spots" class="fish-brush-btn" type="button">Clear</button>
+          </div>
+          <div id="fish-studio-colors" class="fish-studio-colors" aria-label="Fish colours"></div>
+          <div class="fish-action-row">
+            <button id="btn-fish-delete" class="soft-btn danger-btn fish-act-btn hidden" type="button">Remove</button>
+            <button id="btn-fish-save" class="soft-btn done-btn-sm fish-act-btn" type="button">Save fish</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: GAME 2 - HOMES FOR LITTLE VISITORS (Outside Builder + Inside Room Decorator) -->
     <section id="screen-homes" class="screen" aria-label="Homes for little visitors" hidden>
       <div class="homes-sky-backdrop" id="homes-backdrop"></div>
 
+      <!-- Top-center Outside | Inside mode switcher (safely clear of < Garden and Mute) -->
+      <div class="home-top-center">
+        <div class="pond-mode-switch" role="group" aria-label="Home mode">
+          <button id="btn-home-mode-out" class="pond-mode-btn active" type="button">Outside</button>
+          <button id="btn-home-mode-in" class="pond-mode-btn" type="button">Inside</button>
+        </div>
+      </div>
+
       <div class="homes-left">
-        <div id="visitor-picker" class="visitor-picker hidden" aria-label="Choose a visitor to redecorate"></div>
-        <div class="homes-stage" id="homes-stage">
-          <div class="homes-house-wrap" id="homes-house-wrap" aria-label="House preview"></div>
-          <div class="homes-visitor-wrap" id="homes-visitor-wrap" aria-label="Visitor"></div>
-          <div class="homes-sparkles" id="homes-sparkles" aria-hidden="true"></div>
+        <div id="visitor-picker" class="visitor-picker" aria-label="Choose a visitor"></div>
+
+        <div id="home-outside-view" class="home-canvas-wrap">
+          <canvas id="home-out-canvas" class="home-stage-canvas"></canvas>
+        </div>
+
+        <div id="home-inside-view" class="home-canvas-wrap hidden">
+          <canvas id="home-in-canvas" class="home-stage-canvas"></canvas>
+        </div>
+
+        <div id="home-hint" class="home-hint" aria-hidden="true">Drag pieces to snap · Tap Paint to colour</div>
+      </div>
+
+      <div class="homes-tray homes-tray-v2" id="homes-tray">
+        <!-- Tool row: Move / Paint / Erase -->
+        <div class="home-tool-row">
+          <button id="btn-home-tool-move" class="home-mini-btn active" type="button">Move</button>
+          <button id="btn-home-tool-paint" class="home-mini-btn" type="button">Paint</button>
+          <button id="btn-home-tool-erase" class="home-mini-btn" type="button">Erase</button>
+        </div>
+
+        <!-- Outside piece palette -->
+        <div id="home-out-palette" class="home-palette-grid" aria-label="Outside pieces"></div>
+
+        <!-- Inside furniture palette -->
+        <div id="home-in-palette" class="home-palette-grid hidden" aria-label="Room furniture"></div>
+
+        <!-- Paint controls (shown when Paint tool is active) -->
+        <div id="home-paint-row" class="home-paint-panel hidden">
+          <div id="home-paint-targets" class="home-tool-row hidden">
+            <button id="btn-home-pt-piece" class="home-mini-btn active" type="button">Item</button>
+            <button id="btn-home-pt-wall" class="home-mini-btn" type="button">Wall</button>
+            <button id="btn-home-pt-floor" class="home-mini-btn" type="button">Floor</button>
+          </div>
+          <div id="home-swatches" class="home-swatches" aria-label="Paint colours"></div>
+        </div>
+
+        <!-- Undo / Clear -->
+        <div class="home-tool-row">
+          <button id="btn-home-undo" class="home-mini-btn" type="button" disabled>Undo</button>
+          <button id="btn-home-clear" class="home-mini-btn danger-soft" type="button">Clear</button>
+        </div>
+
+        <button id="btn-home-done" class="done-btn home-save-btn" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+          <span id="btn-home-done-label">Save home</span>
+        </button>
+      </div>
+
+      <!-- Ask-first Clear confirm popup -->
+      <div id="home-clear-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Clear house">
+        <div class="modal-card">
+          <h2>Clear all?</h2>
+          <div class="modal-body">
+            <p class="confirm-text">Remove all pieces on this screen?</p>
+            <button id="btn-home-confirm-clear" class="soft-btn danger-btn" type="button">Yes, clear</button>
+            <button id="btn-home-cancel-clear" class="soft-btn calm-btn" type="button">Keep it</button>
+          </div>
         </div>
       </div>
 
-      <div class="homes-tray" id="homes-tray">
-        <div class="part-tabs" role="tablist" aria-label="House parts">
-          <button class="part-tab active" data-part="roof" role="tab" aria-selected="true" type="button">
-            <span class="tab-icon" id="tab-icon-roof"></span>
-            <span class="tab-label">Roof</span>
-          </button>
-          <button class="part-tab" data-part="walls" role="tab" aria-selected="false" type="button">
-            <span class="tab-icon" id="tab-icon-walls"></span>
-            <span class="tab-label">Walls</span>
-          </button>
-          <button class="part-tab" data-part="door" role="tab" aria-selected="false" type="button">
-            <span class="tab-icon" id="tab-icon-door"></span>
-            <span class="tab-label">Door</span>
-          </button>
-          <button class="part-tab" data-part="deco" role="tab" aria-selected="false" type="button">
-            <span class="tab-icon" id="tab-icon-deco"></span>
-            <span class="tab-label">Extra</span>
-          </button>
-        </div>
-
-        <div class="choice-row" id="choice-row" aria-label="Choices"></div>
-
-        <div class="homes-action-row">
-          <button id="btn-home-done" class="done-btn hidden" type="button">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-            </svg>
-            <span id="btn-home-done-label">Place home</span>
-          </button>
-        </div>
-      </div>
+      <div id="home-toast" class="sky-toast hidden" role="status" aria-live="polite"></div>
     </section>
 
     <!-- SCREEN 4: GAME 3 - MAGIC POTTERY WHEEL -->
@@ -408,6 +535,8 @@
   <script src="audio.js"></script>
   <script src="art.js"></script>
   <script src="game-pond.js"></script>
+  <script src="game-ducklings.js"></script>
+  <script src="game-fish-studio.js"></script>
   <script src="game-homes.js"></script>
   <script src="game-pottery.js"></script>
   <script src="game-sky.js"></script>
