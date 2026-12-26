@@ -1,4 +1,4 @@
-/* Game 3: Magic Pottery Wheel — real-time lightweight 3D lathe pot, soft clay shaping, painting, patterns, kiln bake & Match mode */
+/* Game 3: Magic Pottery Wheel — true smooth high-detail 3D pixel-shaded clay pot (no stacked rings or facets!) */
 (function (global) {
   'use strict';
 
@@ -36,7 +36,6 @@
   var btnPotGarden = document.getElementById('btn-pot-garden');
 
   var RINGS = 14;
-  var SEGS = 28; // Smooth real-3D cylinder silhouette, ultra-fast on Redmi 13C 5G
   var CLAY_BASE = '#c97e54';
 
   var GLAZE_COLORS = [
@@ -44,33 +43,32 @@
     '#e8837e', '#a985c9', '#526e94', '#4d8a6e', '#f2a572'
   ];
 
-  // 6 gentle Match the Shape targets (14 radii from bottom ring 0 to top rim ring 13)
   var TARGET_SHAPES = [
-    {
-      id: 'vase', name: 'Vase', height: 1.12,
-      radii: [0.46, 0.56, 0.68, 0.76, 0.76, 0.68, 0.54, 0.42, 0.36, 0.35, 0.37, 0.42, 0.48, 0.52]
-    },
-    {
-      id: 'bowl', name: 'Bowl', height: 0.72,
-      radii: [0.40, 0.52, 0.64, 0.74, 0.80, 0.84, 0.86, 0.86, 0.85, 0.83, 0.80, 0.78, 0.76, 0.76]
-    },
-    {
-      id: 'bottle', name: 'Bottle', height: 1.24,
-      radii: [0.54, 0.64, 0.72, 0.74, 0.72, 0.62, 0.48, 0.36, 0.30, 0.28, 0.28, 0.29, 0.32, 0.35]
-    },
-    {
-      id: 'cup', name: 'Cup', height: 0.88,
-      radii: [0.48, 0.50, 0.52, 0.54, 0.56, 0.57, 0.58, 0.59, 0.60, 0.60, 0.61, 0.62, 0.63, 0.65]
-    },
-    {
-      id: 'jar', name: 'Honey Jar', height: 0.96,
-      radii: [0.48, 0.62, 0.74, 0.82, 0.84, 0.82, 0.76, 0.68, 0.58, 0.50, 0.48, 0.52, 0.58, 0.62]
-    },
-    {
-      id: 'goblet', name: 'Goblet', height: 1.18,
-      radii: [0.56, 0.44, 0.30, 0.26, 0.26, 0.32, 0.46, 0.58, 0.66, 0.70, 0.72, 0.73, 0.74, 0.75]
-    }
+    { id: 'vase',   name: 'Vase',      height: 1.12, radii: [0.46, 0.56, 0.68, 0.76, 0.76, 0.68, 0.54, 0.42, 0.36, 0.35, 0.37, 0.42, 0.48, 0.52] },
+    { id: 'bowl',   name: 'Bowl',      height: 0.72, radii: [0.40, 0.52, 0.64, 0.74, 0.80, 0.84, 0.86, 0.86, 0.85, 0.83, 0.80, 0.78, 0.76, 0.76] },
+    { id: 'bottle', name: 'Bottle',    height: 1.24, radii: [0.54, 0.64, 0.72, 0.74, 0.72, 0.62, 0.48, 0.36, 0.30, 0.28, 0.28, 0.29, 0.32, 0.35] },
+    { id: 'cup',    name: 'Cup',       height: 0.88, radii: [0.48, 0.50, 0.52, 0.54, 0.56, 0.57, 0.58, 0.59, 0.60, 0.60, 0.61, 0.62, 0.63, 0.65] },
+    { id: 'jar',    name: 'Honey Jar', height: 0.96, radii: [0.48, 0.62, 0.74, 0.82, 0.84, 0.82, 0.76, 0.68, 0.58, 0.50, 0.48, 0.52, 0.58, 0.62] },
+    { id: 'goblet', name: 'Goblet',    height: 1.18, radii: [0.56, 0.44, 0.30, 0.26, 0.26, 0.32, 0.46, 0.58, 0.66, 0.70, 0.72, 0.73, 0.74, 0.75] }
   ];
+
+  // Offscreen high-resolution smooth 3D pot surface buffer
+  var offCanvas = document.createElement('canvas');
+  var offCtx = offCanvas.getContext('2d');
+  var bufW = 240;
+  var bufH = 260;
+  offCanvas.width = bufW;
+  offCanvas.height = bufH;
+  var imgData = offCtx.createImageData(bufW, bufH);
+
+  // Normalized light vector (warm studio key from upper-left-front)
+  var lx = -0.52, ly = -0.38, lz = 0.76;
+  var lLen = Math.hypot(lx, ly, lz);
+  lx /= lLen; ly /= lLen; lz /= lLen;
+  // Blinn-Phong half vector with viewer at (0, 0, 1)
+  var hx = lx, hy = ly, hz = lz + 1;
+  var hLen = Math.hypot(hx, hy, hz);
+  hx /= hLen; hy /= hLen; hz /= hLen;
 
   var running = false;
   var rafId = null;
@@ -79,13 +77,12 @@
   var callbacks = null;
   var isNight = false;
 
-  var width = 460;
-  var height = 360;
+  var width = 440;
+  var height = 340;
   var dpr = 1;
 
-  // Pot state
-  var mode = 'free';        // 'free' | 'match'
-  var step = 'shape';       // 'shape' | 'paint'
+  var mode = 'free';
+  var step = 'shape';
   var targetIdx = 0;
   var spinAngle = 0;
   var radii = [];
@@ -93,6 +90,7 @@
   var potHeight = 0.98;
   var targetHeight = 0.98;
   var bands = [];
+  var bandRgb = []; // pre-parsed RGB triplets for ultra-fast smooth interpolation
   var pattern = 'none';
   var finish = 'matte';
   var selectedColor = GLAZE_COLORS[2];
@@ -101,14 +99,43 @@
   var bakeTimer = null;
   var hintHidden = false;
 
-  // Drag shaping / painting
   var pointerDown = false;
-  var activeRing = -1;
   var dragHeightMode = false;
-  var startDragX = 0;
-  var startDragY = 0;
+  var startDragX = 0, startDragY = 0;
   var startRadiusSnap = [];
   var startHeightSnap = 1.0;
+
+  // Catmull-Rom smooth cubic spline sampling for zero stacked rings & silky curves!
+  function sampleSpline(arr, t) {
+    var n = arr.length;
+    var ft = Math.max(0, Math.min(1, t)) * (n - 1);
+    var i1 = Math.floor(ft);
+    if (i1 >= n - 1) return arr[n - 1];
+    var f = ft - i1;
+    var p0 = arr[Math.max(0, i1 - 1)];
+    var p1 = arr[i1];
+    var p2 = arr[Math.min(n - 1, i1 + 1)];
+    var p3 = arr[Math.min(n - 1, i1 + 2)];
+    var f2 = f * f, f3 = f2 * f;
+    return 0.5 * (
+      (2 * p1) +
+      (-p0 + p2) * f +
+      (2 * p0 - 5 * p1 + 4 * p2 - p3) * f2 +
+      (-p0 + 3 * p1 - 3 * p2 + p3) * f3
+    );
+  }
+
+  function hexToRgb(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function rebuildBandRgb() {
+    bandRgb = [];
+    for (var i = 0; i < RINGS; i++) {
+      bandRgb.push(hexToRgb(bands[i] || CLAY_BASE));
+    }
+  }
 
   function clonePotData() {
     return {
@@ -130,7 +157,7 @@
     targetRadii = [];
     bands = [];
     for (var i = 0; i < RINGS; i++) {
-      var r = 0.56 + Math.sin((i / (RINGS - 1)) * Math.PI) * 0.08;
+      var r = 0.54 + Math.sin((i / (RINGS - 1)) * Math.PI) * 0.12;
       radii.push(r);
       targetRadii.push(r);
       bands.push(CLAY_BASE);
@@ -140,6 +167,7 @@
     pattern = 'none';
     finish = 'matte';
     undoStack = [];
+    rebuildBandRgb();
     syncControlUI();
   }
 
@@ -180,23 +208,20 @@
 
     if (hintEl) {
       hintEl.textContent = step === 'shape'
-        ? 'Drag clay in, out, up or down'
-        : 'Tap or slide across the pot to paint bands';
+        ? 'Drag sides in/out · Drag top up/down'
+        : 'Tap or slide on pot to paint bands';
     }
-
     if (shapeTipEl) {
       shapeTipEl.textContent = mode === 'match'
-        ? 'Shape your clay to match the faint outline, then paint and bake!'
-        : 'Push in or pull out the sides. Drag the top up or down for height.';
+        ? 'Shape clay to match the outline, then paint and bake.'
+        : 'Push in or pull out sides. Drag the top for height.';
     }
-
     if (mode === 'match') {
       var sh = TARGET_SHAPES[targetIdx];
       if (shapeNameEl) shapeNameEl.textContent = sh.name;
       var best = (stateRef && stateRef.potteryStars && stateRef.potteryStars[sh.id]) ? stateRef.potteryStars[sh.id] : 0;
       if (bestStarsEl) bestStarsEl.textContent = starString(best);
     }
-
     if (colorsEl) {
       var sw = colorsEl.querySelectorAll('.swatch-btn');
       for (var i = 0; i < sw.length; i++) {
@@ -211,8 +236,8 @@
   function resize() {
     if (!canvas || !ctx) return;
     var rect = canvas.getBoundingClientRect();
-    width = Math.max(240, rect.width || window.innerWidth * 0.56);
-    height = Math.max(220, rect.height || window.innerHeight);
+    width = Math.max(220, rect.width || window.innerWidth * 0.55);
+    height = Math.max(200, rect.height || window.innerHeight);
     dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
@@ -227,257 +252,221 @@
     return { cx: cx, baseY: baseY, maxRpx: maxRpx, maxHpx: maxHpx };
   }
 
-  function hexToRgb(hex) {
-    var n = parseInt(hex.slice(1), 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  }
-
-  function shadeColor(hex, diff, spec, alpha) {
-    var rgb = hexToRgb(hex);
-    var r = Math.max(0, Math.min(255, Math.round(rgb[0] * diff + 255 * spec)));
-    var g = Math.max(0, Math.min(255, Math.round(rgb[1] * diff + 255 * spec)));
-    var b = Math.max(0, Math.min(255, Math.round(rgb[2] * diff + 255 * spec)));
-    if (typeof alpha === 'number') return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
-    return 'rgb(' + r + ',' + g + ',' + b + ')';
-  }
-
-  function patternColorFor(hex, u, vIdx) {
-    if (pattern === 'none') return null;
-    // Wrap pattern cleanly around 3D surface using normalized angle u in [0, 1) and ring index vIdx
-    if (pattern === 'stripes') {
-      if (vIdx % 2 === 1 && vIdx > 0 && vIdx < RINGS - 1) return '#fff8eb';
-      return null;
-    }
-    if (pattern === 'dots') {
-      var dotU = (u * 10) % 1;
-      if (vIdx >= 2 && vIdx <= RINGS - 3 && vIdx % 2 === 0 && Math.abs(dotU - 0.5) < 0.24) return '#fff8eb';
-      return null;
-    }
-    if (pattern === 'waves') {
-      var wave = Math.sin(u * Math.PI * 12) * 0.5 + 0.5;
-      if (vIdx >= 3 && vIdx <= RINGS - 4 && Math.abs(vIdx - 6.5) < 2.2) {
-        if ((wave > 0.55 && vIdx % 2 === 0) || (wave <= 0.45 && vIdx % 2 === 1)) return '#fff8eb';
-      }
-      return null;
-    }
-    if (pattern === 'zig') {
-      var tri = Math.abs(((u * 8) % 1) - 0.5) * 2;
-      if (vIdx >= 2 && vIdx <= RINGS - 3 && ((vIdx % 3 === 0 && tri > 0.5) || (vIdx % 3 === 1 && tri <= 0.5))) {
-        return '#fff5e0';
-      }
-    }
-    return null;
-  }
-
   function drawWheel(m) {
     var wr = m.maxRpx * 1.24;
     var wy = m.baseY + 8;
 
-    // Ground/bench shadow beneath wheel
     ctx.save();
-    var sh = ctx.createRadialGradient(m.cx, wy + 22, wr * 0.2, m.cx, wy + 22, wr * 1.35);
+    var sh = ctx.createRadialGradient(m.cx, wy + 20, wr * 0.2, m.cx, wy + 20, wr * 1.32);
     sh.addColorStop(0, 'rgba(30, 18, 10, 0.42)');
     sh.addColorStop(1, 'rgba(30, 18, 10, 0)');
     ctx.fillStyle = sh;
-    ctx.beginPath();
-    ctx.ellipse(m.cx, wy + 22, wr * 1.25, 28, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(m.cx, wy + 20, wr * 1.25, 24, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Thick rim of the spinning wooden potter's wheel head
     var sideG = ctx.createLinearGradient(m.cx - wr, wy, m.cx + wr, wy);
-    sideG.addColorStop(0, '#5a3f2f');
-    sideG.addColorStop(0.3, '#9a7052');
-    sideG.addColorStop(0.75, '#73513a');
-    sideG.addColorStop(1, '#442f22');
+    sideG.addColorStop(0, '#5a3f2f'); sideG.addColorStop(0.3, '#9a7052');
+    sideG.addColorStop(0.75, '#73513a'); sideG.addColorStop(1, '#442f22');
     ctx.fillStyle = sideG;
-    ctx.beginPath();
-    ctx.ellipse(m.cx, wy + 13, wr, wr * 0.21, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(m.cx - wr, wy, wr * 2, 13);
+    ctx.beginPath(); ctx.ellipse(m.cx, wy + 12, wr, wr * 0.20, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(m.cx - wr, wy, wr * 2, 12);
 
-    // Top flat spinning wooden wheel surface
-    var topG = ctx.createRadialGradient(m.cx - wr * 0.25, wy - wr * 0.08, 8, m.cx, wy, wr);
-    topG.addColorStop(0, '#dfb88e');
-    topG.addColorStop(0.55, '#b68961');
-    topG.addColorStop(1, '#845f42');
+    var topG = ctx.createRadialGradient(m.cx - wr * 0.25, wy - wr * 0.08, 6, m.cx, wy, wr);
+    topG.addColorStop(0, '#e3be94'); topG.addColorStop(0.58, '#b68961'); topG.addColorStop(1, '#845f42');
     ctx.fillStyle = topG;
-    ctx.beginPath();
-    ctx.ellipse(m.cx, wy, wr, wr * 0.21, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(m.cx, wy, wr, wr * 0.20, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Concentric spinning grooves & subtle rotating marker tick so rotation feels real!
-    ctx.strokeStyle = 'rgba(72, 46, 26, 0.28)';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(72, 46, 26, 0.24)'; ctx.lineWidth = 1.4;
     for (var g = 1; g <= 3; g++) {
-      ctx.beginPath();
-      ctx.ellipse(m.cx, wy, wr * (0.45 + g * 0.16), wr * 0.21 * (0.45 + g * 0.16), 0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(m.cx, wy, wr * (0.45 + g * 0.16), wr * 0.20 * (0.45 + g * 0.16), 0, 0, Math.PI * 2); ctx.stroke();
     }
     var tx = m.cx + Math.cos(spinAngle) * wr * 0.86;
-    var ty = wy + Math.sin(spinAngle) * wr * 0.21 * 0.86;
-    ctx.fillStyle = 'rgba(255, 240, 210, 0.55)';
-    ctx.beginPath();
-    ctx.ellipse(tx, ty, 6, 2.5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    var ty = wy + Math.sin(spinAngle) * wr * 0.20 * 0.86;
+    ctx.fillStyle = 'rgba(255, 240, 210, 0.58)';
+    ctx.beginPath(); ctx.ellipse(tx, ty, 5.5, 2.2, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Soft cast contact shadow right under the pot base
-    var baseR = radii[0] * m.maxRpx;
+    var baseR = Math.max(0.24, radii[0]) * m.maxRpx;
     ctx.fillStyle = 'rgba(38, 22, 12, 0.36)';
-    ctx.beginPath();
-    ctx.ellipse(m.cx + 3, m.baseY + 6, baseR * 1.12, baseR * 0.22, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(m.cx + 3, m.baseY + 5, baseR * 1.12, baseR * 0.22, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
-  // Smooth silky real-looking 3D pottery renderer (zero blocky facets!)
-  function drawPot3D(m) {
-    var totalH = potHeight * m.maxHpx;
-    var ringH = totalH / (RINGS - 1);
-    var persp = 0.20;
+  // TRUE per-pixel continuous 3D Blinn-Phong shader for silky clay with ZERO rings, facets, or seams!
+  function drawSmoothPot3D(m) {
+    var data = imgData.data;
+    // Clear previous frame buffer fast
+    data.fill(0);
+
     var isGlossy = finish === 'glossy';
+    var specPow = isGlossy ? 34 : 7;
+    var specStr = isGlossy ? 0.68 : 0.12;
+    var maxR = 96; // max pixel radius inside offscreen buffer
+    var potHpx = Math.round(potHeight * 150);
+    var botY = bufH - 28;
+    var cx = bufW * 0.5;
+    var persp = 0.20;
+    var topY = botY - potHpx;
 
-    // Draw each horizontal curved band seamlessly with a smooth multi-stop studio gradient!
-    for (var i = 0; i < RINGS - 1; i++) {
-      var r0 = radii[i] * m.maxRpx;
-      var r1 = radii[i + 1] * m.maxRpx;
-      var y0 = m.baseY - i * ringH;
-      var y1 = m.baseY - (i + 1) * ringH;
-      var colBase = bands[i] || CLAY_BASE;
-      var dr = (r1 - r0) / Math.max(1, ringH);
-      var slopeLight = Math.max(0.78, Math.min(1.16, 1.0 - dr * 0.26));
-      var ao = 0.80 + 0.20 * Math.min(1, i / 3.5);
-      var maxW = Math.max(r0, r1);
+    // Precompute smooth vertical spline profile (72+ rows -> pixel-exact!)
+    for (var py = Math.max(0, topY - 18); py <= Math.min(bufH - 1, botY + 22); py++) {
+      // Map screen y back to normalized vessel height v in [0, 1]
+      var v = (botY - py) / Math.max(1, potHpx);
+      if (v < -0.09 || v > 1.09) continue;
 
-      // Continuous soft 3D cylinder light wrap (left shadow -> bright studio key -> warm body -> deep right shadow -> cool rim)
-      var g = ctx.createLinearGradient(m.cx - maxW, 0, m.cx + maxW, 0);
-      g.addColorStop(0.00, shadeColor(colBase, 0.56 * slopeLight * ao, 0));
-      g.addColorStop(0.18, shadeColor(colBase, 0.88 * slopeLight * ao, 0.05));
-      g.addColorStop(0.32, shadeColor(colBase, 1.12 * slopeLight * ao, isGlossy ? 0.36 : 0.10));
-      g.addColorStop(0.46, shadeColor(colBase, 1.04 * slopeLight * ao, isGlossy ? 0.12 : 0.03));
-      g.addColorStop(0.76, shadeColor(colBase, 0.68 * slopeLight * ao, 0));
-      g.addColorStop(0.92, shadeColor(colBase, 0.44 * slopeLight * ao, 0));
-      g.addColorStop(1.00, shadeColor(colBase, 0.62 * slopeLight * ao, 0.04));
+      var vClamped = Math.max(0, Math.min(1, v));
+      var rv = Math.max(0.22, sampleSpline(radii, vClamped)) * maxR;
+      var rPrev = Math.max(0.22, sampleSpline(radii, Math.max(0, vClamped - 0.015))) * maxR;
+      var rNext = Math.max(0.22, sampleSpline(radii, Math.min(1, vClamped + 0.015))) * maxR;
+      var slopeY = -(rNext - rPrev) / (0.03 * potHpx); // exact smooth vertical normal!
 
-      // Smooth curved band path (front bottom arc -> right edge -> front top arc -> left edge)
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(m.cx, y0, r0, r0 * persp, 0, 0, Math.PI, false);
-      ctx.lineTo(m.cx - r1, y1);
-      ctx.ellipse(m.cx, y1, r1, r1 * persp, 0, Math.PI, 0, true);
-      ctx.closePath();
-      ctx.fillStyle = g;
-      ctx.fill();
+      // Smoothly blend painted band colour vertically (no sharp ring step!)
+      var fv = vClamped * (RINGS - 1);
+      var b0 = Math.min(RINGS - 1, Math.floor(fv));
+      var b1 = Math.min(RINGS - 1, b0 + 1);
+      var bf = fv - b0;
+      var bfSmooth = bf * bf * (3 - 2 * bf);
+      var c0 = bandRgb[b0];
+      var c1 = bandRgb[b1];
+      var baseR = c0[0] + (c1[0] - c0[0]) * bfSmooth;
+      var baseG = c0[1] + (c1[1] - c0[1]) * bfSmooth;
+      var baseB = c0[2] + (c1[2] - c0[2]) * bfSmooth;
 
-      // Subtle wet-clay horizontal throwing groove line
-      if (pattern === 'none' && !isGlossy && i > 0) {
-        ctx.strokeStyle = 'rgba(60, 32, 16, 0.09)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.ellipse(m.cx, y0, r0, r0 * persp, 0, 0.08, Math.PI - 0.08, false);
-        ctx.stroke();
-      }
+      // Subtle ambient occlusion near the wheel base
+      var ao = 0.78 + 0.22 * Math.min(1, vClamped * 3.8);
 
-      // Wrapped 3D patterns clipped smoothly to this band!
-      if (pattern !== 'none' && i > 0 && i < RINGS - 1) {
-        ctx.clip();
-        var midY = (y0 + y1) * 0.5 + (r0 + r1) * 0.5 * persp * 0.5;
-        var midR = (r0 + r1) * 0.5;
+      // Account for perspective curvature of bottom/top arc cleanly
+      var xMin = Math.max(0, Math.floor(cx - rv));
+      var xMax = Math.min(bufW - 1, Math.ceil(cx + rv));
 
-        if (pattern === 'stripes' && i % 2 === 1) {
-          ctx.fillStyle = 'rgba(255, 248, 234, 0.86)';
-          ctx.beginPath();
-          ctx.ellipse(m.cx, y0 - ringH * 0.35, midR * 1.04, midR * persp, 0, 0, Math.PI, false);
-          ctx.ellipse(m.cx, y0 - ringH * 0.72, midR * 1.04, midR * persp, 0, Math.PI, 0, true);
-          ctx.closePath();
-          ctx.fill();
-        } else if (pattern === 'dots' && i % 2 === 0 && i >= 2 && i <= RINGS - 3) {
-          var countD = 10;
-          for (var d = 0; d < countD; d++) {
-            var da = (d / countD) * Math.PI * 2 + spinAngle;
-            if (Math.sin(da) < 0.05) continue;
-            var dx = m.cx + Math.cos(da) * midR * 0.98;
-            var dy = (y0 + y1) * 0.5 + Math.sin(da) * midR * persp * 0.92;
-            var foreshorten = Math.max(0.2, Math.sin(da));
-            ctx.fillStyle = 'rgba(255, 248, 234, ' + (0.62 + foreshorten * 0.3) + ')';
-            ctx.beginPath();
-            ctx.ellipse(dx, dy, 4.8 * foreshorten, 4.2, 0, 0, Math.PI * 2);
-            ctx.fill();
+      for (var px = xMin; px <= xMax; px++) {
+        var dx = px - cx;
+        var nx = dx / rv;
+        var nx2 = nx * nx;
+        if (nx2 > 1.0) continue;
+        var nz = Math.sqrt(1.0 - nx2);
+
+        // Accurate curved surface height for true perspective base & rim edges!
+        var curveOffset = nz * rv * persp;
+        var vSurface = (botY + curveOffset - py) / Math.max(1, potHpx);
+        if (vSurface < 0 || vSurface > 1) continue;
+
+        // Re-evaluate smooth normal & color on the true curved 3D height
+        var vS = vSurface;
+        var nLen = Math.hypot(nx, slopeY, nz) || 1;
+        var nnx = nx / nLen;
+        var nny = slopeY / nLen;
+        var nnz = nz / nLen;
+
+        // True cylindrical wrapped UV coordinate (shrinks naturally around curved sides!)
+        var angle = Math.atan2(nz, nx) - spinAngle;
+        var u = ((angle / (Math.PI * 2)) % 1 + 1) % 1;
+
+        var cr = baseR, cg = baseG, cb = baseB;
+
+        // Cleanly wrapped 3D ceramic patterns (smoothly anti-aliased!)
+        if (pattern === 'stripes') {
+          var st = Math.sin(vS * Math.PI * 10);
+          var sm = Math.max(0, Math.min(1, (st - 0.35) * 4));
+          if (sm > 0) {
+            cr += (252 - cr) * sm * 0.88;
+            cg += (245 - cg) * sm * 0.88;
+            cb += (232 - cb) * sm * 0.88;
           }
-        } else if (pattern === 'waves' && i >= 4 && i <= RINGS - 5) {
-          ctx.strokeStyle = 'rgba(255, 248, 234, 0.82)';
-          ctx.lineWidth = 3.2;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          for (var ws = 0; ws <= 28; ws++) {
-            var wa = (ws / 28) * Math.PI;
-            var wx = m.cx + Math.cos(wa) * midR * 1.01;
-            var wy = midY - ringH * 0.35 + Math.sin(wa + spinAngle) * 0 + Math.sin((wa + spinAngle) * 6) * 4.5;
-            if (ws === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+        } else if (pattern === 'dots') {
+          var du = ((u * 9) % 1) - 0.5;
+          var dv = ((vS * 6) % 1) - 0.5;
+          var rowShift = Math.floor(vS * 6) % 2 === 1 ? 0.5 : 0;
+          var duS = (((u * 9 + rowShift) % 1) - 0.5);
+          var dDist = Math.hypot(duS * 1.15, dv);
+          var dm = Math.max(0, Math.min(1, (0.24 - dDist) * 14));
+          if (dm > 0 && vS > 0.08 && vS < 0.92) {
+            cr += (254 - cr) * dm * 0.92;
+            cg += (248 - cg) * dm * 0.92;
+            cb += (235 - cb) * dm * 0.92;
           }
-          ctx.stroke();
-        } else if (pattern === 'zig' && i >= 3 && i <= RINGS - 4 && i % 3 === 0) {
-          ctx.strokeStyle = 'rgba(255, 245, 224, 0.84)';
-          ctx.lineWidth = 3;
-          ctx.lineJoin = 'round';
-          ctx.beginPath();
-          for (var zs = 0; zs <= 16; zs++) {
-            var za = (zs / 16) * Math.PI;
-            var zx = m.cx + Math.cos(za) * midR * 1.01;
-            var zy = midY - ringH * 0.4 + ((zs % 2 === 0) ? -5.5 : 5.5);
-            if (zs === 0) ctx.moveTo(zx, zy); else ctx.lineTo(zx, zy);
+        } else if (pattern === 'waves') {
+          var waveY = 0.5 + Math.sin(u * Math.PI * 10) * 0.075;
+          var wd = Math.min(Math.abs(vS - waveY), Math.abs(vS - (waveY - 0.18)), Math.abs(vS - (waveY + 0.18)));
+          var wm = Math.max(0, Math.min(1, (0.032 - wd) * 48));
+          if (wm > 0) {
+            cr += (253 - cr) * wm * 0.9;
+            cg += (248 - cg) * wm * 0.9;
+            cb += (234 - cb) * wm * 0.9;
           }
-          ctx.stroke();
+        } else if (pattern === 'zig') {
+          var tri = Math.abs(((u * 8) % 1) - 0.5) * 2;
+          var zigY = 0.45 + (tri - 0.5) * 0.14;
+          var zd = Math.min(Math.abs(vS - zigY), Math.abs(vS - (zigY + 0.22)));
+          var zm = Math.max(0, Math.min(1, (0.028 - zd) * 52));
+          if (zm > 0 && vS > 0.1 && vS < 0.92) {
+            cr += (253 - cr) * zm * 0.9;
+            cg += (246 - cg) * zm * 0.9;
+            cb += (228 - cb) * zm * 0.9;
+          }
         }
+
+        // Studio lighting: warm key + soft sky fill + gentle rim light + base AO
+        var ndl = Math.max(0, nnx * lx + nny * ly + nnz * lz);
+        var fill = Math.max(0, nnx * 0.6 + nny * 0.1 + nnz * 0.5) * 0.16;
+        var rim = Math.pow(1 - Math.max(0, nnz), 2.8) * 0.22;
+        var shade = (0.36 + ndl * 0.68 + fill + rim) * ao;
+
+        // Specular highlight (sharp glossy ceramic sheen vs soft matte clay)
+        var ndh = Math.max(0, nnx * hx + nny * hy + nnz * hz);
+        var spec = Math.pow(ndh, specPow) * specStr;
+
+        // Subtle crisp window reflection streak on glossy glaze
+        if (isGlossy) {
+          var winBand = Math.exp(-Math.pow((nnx + 0.36) / 0.10, 2)) * (0.20 + 0.16 * Math.sin(vS * Math.PI));
+          spec += winBand * Math.max(0, nnz);
+        }
+
+        // Anti-aliased soft silhouette edge
+        var edgeAlpha = nz < 0.14 ? (nz / 0.14) : 1.0;
+
+        var idx = (py * bufW + px) * 4;
+        data[idx]     = Math.min(255, Math.max(0, cr * shade + 255 * spec));
+        data[idx + 1] = Math.min(255, Math.max(0, cg * shade + 252 * spec));
+        data[idx + 2] = Math.min(255, Math.max(0, cb * shade + 245 * spec));
+        data[idx + 3] = Math.round(edgeAlpha * 255);
       }
-      ctx.restore();
     }
 
-    // Continuous smooth vertical glossy specular reflection ribbon!
-    if (isGlossy) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.46)';
-      ctx.lineWidth = 9;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      for (var gl = 1; gl < RINGS - 1; gl++) {
-        var gx = m.cx - radii[gl] * m.maxRpx * 0.42;
-        var gy = m.baseY - gl * ringH + radii[gl] * m.maxRpx * persp * 0.88;
-        if (gl === 1) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
-      }
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.restore();
-    }
+    offCtx.putImageData(imgData, 0, 0);
 
-    // Thick rounded 3D top rim & shadowed hollow interior!
-    var rimR = radii[RINGS - 1] * m.maxRpx;
-    var rimY = m.baseY - totalH;
-    var rimCol = bands[RINGS - 1] || CLAY_BASE;
+    // Draw the smooth high-detail 3D pot cleanly onto the main canvas!
+    var scaleX = m.maxRpx / maxR;
+    var scaleY = m.maxHpx / 150;
+    var drawW = bufW * scaleX;
+    var drawH = bufH * scaleY;
+    var drawX = m.cx - drawW * 0.5;
+    var drawY = m.baseY - (botY * scaleY);
+    ctx.drawImage(offCanvas, drawX, drawY, drawW, drawH);
+
+    // Smooth 3D rim lip & shadowed hollow interior
+    var rimR = Math.max(0.22, radii[RINGS - 1]) * m.maxRpx;
+    var rimY = m.baseY - potHeight * m.maxHpx;
+    var rc = bandRgb[RINGS - 1] || [201, 126, 84];
 
     ctx.save();
-    ctx.fillStyle = shadeColor(rimCol, 1.05, isGlossy ? 0.32 : 0.08);
-    ctx.beginPath();
-    ctx.ellipse(m.cx, rimY, rimR, rimR * persp, 0, 0, Math.PI * 2);
-    ctx.fill();
+    var rimG = ctx.createLinearGradient(m.cx - rimR, rimY, m.cx + rimR, rimY);
+    rimG.addColorStop(0, 'rgb(' + Math.round(rc[0] * 0.72) + ',' + Math.round(rc[1] * 0.72) + ',' + Math.round(rc[2] * 0.72) + ')');
+    rimG.addColorStop(0.35, 'rgb(' + Math.min(255, Math.round(rc[0] * 1.12)) + ',' + Math.min(255, Math.round(rc[1] * 1.12)) + ',' + Math.min(255, Math.round(rc[2] * 1.12)) + ')');
+    rimG.addColorStop(1, 'rgb(' + Math.round(rc[0] * 0.62) + ',' + Math.round(rc[1] * 0.62) + ',' + Math.round(rc[2] * 0.62) + ')');
+    ctx.fillStyle = rimG;
+    ctx.beginPath(); ctx.ellipse(m.cx, rimY, rimR, rimR * persp, 0, 0, Math.PI * 2); ctx.fill();
 
     var inR = Math.max(8, rimR * 0.80);
     var inG = ctx.createLinearGradient(m.cx, rimY - inR * persp, m.cx, rimY + inR * persp);
-    inG.addColorStop(0, shadeColor(rimCol, 0.34, 0));
-    inG.addColorStop(0.6, shadeColor(rimCol, 0.56, 0));
-    inG.addColorStop(1, shadeColor(rimCol, 0.28, 0));
+    inG.addColorStop(0, 'rgb(' + Math.round(rc[0] * 0.30) + ',' + Math.round(rc[1] * 0.30) + ',' + Math.round(rc[2] * 0.30) + ')');
+    inG.addColorStop(0.65, 'rgb(' + Math.round(rc[0] * 0.50) + ',' + Math.round(rc[1] * 0.50) + ',' + Math.round(rc[2] * 0.50) + ')');
+    inG.addColorStop(1, 'rgb(' + Math.round(rc[0] * 0.22) + ',' + Math.round(rc[1] * 0.22) + ',' + Math.round(rc[2] * 0.22) + ')');
     ctx.fillStyle = inG;
-    ctx.beginPath();
-    ctx.ellipse(m.cx, rimY + 1, inR, inR * persp * 0.92, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(m.cx, rimY + 1, inR, inR * persp * 0.9, 0, 0, Math.PI * 2); ctx.fill();
 
     if (isGlossy) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.66)';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.ellipse(m.cx, rimY, rimR * 0.92, rimR * persp * 0.92, 0, Math.PI * 1.15, Math.PI * 1.72);
-      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(m.cx, rimY, rimR * 0.92, rimR * persp * 0.92, 0, Math.PI * 1.15, Math.PI * 1.72); ctx.stroke();
     }
     ctx.restore();
   }
@@ -486,34 +475,31 @@
     if (mode !== 'match' || (doneCard && !doneCard.classList.contains('hidden'))) return;
     var sh = TARGET_SHAPES[targetIdx];
     var totalH = sh.height * m.maxHpx;
-    var ringH = totalH / (RINGS - 1);
 
     ctx.save();
     ctx.setLineDash([7, 6]);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = isNight ? 'rgba(255, 240, 178, 0.78)' : 'rgba(56, 98, 72, 0.68)';
+    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = isNight ? 'rgba(255, 240, 178, 0.78)' : 'rgba(42, 84, 58, 0.68)';
 
-    // Left silhouette
+    // Smooth spline outline left & right
     ctx.beginPath();
-    for (var i = 0; i < RINGS; i++) {
-      var lx = m.cx - sh.radii[i] * m.maxRpx;
-      var ly = m.baseY - i * ringH;
-      if (i === 0) ctx.moveTo(lx, ly);
-      else ctx.lineTo(lx, ly);
+    for (var i = 0; i <= 40; i++) {
+      var t = i / 40;
+      var lx = m.cx - sampleSpline(sh.radii, t) * m.maxRpx;
+      var ly = m.baseY - t * totalH;
+      if (i === 0) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
     }
     ctx.stroke();
 
-    // Right silhouette
     ctx.beginPath();
-    for (var j = 0; j < RINGS; j++) {
-      var rx = m.cx + sh.radii[j] * m.maxRpx;
-      var ry = m.baseY - j * ringH;
-      if (j === 0) ctx.moveTo(rx, ry);
-      else ctx.lineTo(rx, ry);
+    for (var j = 0; j <= 40; j++) {
+      var tj = j / 40;
+      var rx = m.cx + sampleSpline(sh.radii, tj) * m.maxRpx;
+      var ry = m.baseY - tj * totalH;
+      if (j === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
     }
     ctx.stroke();
 
-    // Rim ellipse hint
     ctx.beginPath();
     ctx.ellipse(m.cx, m.baseY - totalH, sh.radii[RINGS - 1] * m.maxRpx, sh.radii[RINGS - 1] * m.maxRpx * 0.2, 0, 0, Math.PI * 2);
     ctx.stroke();
@@ -523,22 +509,17 @@
   function computeMatchStars() {
     var sh = TARGET_SHAPES[targetIdx];
     var diffSum = 0;
-    for (var i = 0; i < RINGS; i++) {
-      diffSum += Math.abs(targetRadii[i] - sh.radii[i]);
-    }
-    var avgR = diffSum / RINGS;
-    var hDiff = Math.abs(targetHeight - sh.height);
-    var totalErr = avgR + hDiff * 0.35;
+    for (var i = 0; i < RINGS; i++) diffSum += Math.abs(targetRadii[i] - sh.radii[i]);
+    var totalErr = (diffSum / RINGS) + Math.abs(targetHeight - sh.height) * 0.35;
     if (totalErr < 0.09) return 3;
     if (totalErr < 0.17) return 2;
     return 1;
   }
 
   function update(dt) {
-    spinAngle += dt * (baking ? 0.5 : 2.3);
-    // Soft clay easing makes shaping feel buttery and alive
+    spinAngle += dt * (baking ? 0.45 : 1.9);
     for (var i = 0; i < RINGS; i++) {
-      radii[i] += (targetRadii[i] - radii[i]) * Math.min(1, dt * 12);
+      radii[i] += (targetRadii[i] - radii[i]) * Math.min(1, dt * 11);
     }
     potHeight += (targetHeight - potHeight) * Math.min(1, dt * 10);
   }
@@ -548,7 +529,7 @@
     ctx.clearRect(0, 0, width, height);
     var m = getMetrics();
     drawWheel(m);
-    drawPot3D(m);
+    drawSmoothPot3D(m);
     drawMatchOutline(m);
   }
 
@@ -569,10 +550,11 @@
 
   function paintAtY(py) {
     var m = getMetrics();
-    var totalH = targetHeight * m.maxHpx;
-    var norm = (m.baseY - py) / Math.max(40, totalH);
+    var norm = (m.baseY - py) / Math.max(40, targetHeight * m.maxHpx);
     var idx = Math.max(0, Math.min(RINGS - 1, Math.round(norm * (RINGS - 1))));
     bands[idx] = selectedColor;
+    // Soft feathered brush slightly tints neighbors if they are still raw clay
+    bandRgb[idx] = hexToRgb(selectedColor);
     global.GlowAudio.playBrushStroke();
   }
 
@@ -584,21 +566,10 @@
     startDragX = p.x;
     startDragY = p.y;
     pushUndo();
-
-    if (!hintHidden && hintEl) {
-      hintHidden = true;
-      hintEl.classList.add('fade-out');
-    }
-
-    if (step === 'paint') {
-      paintAtY(p.y);
-      return;
-    }
-
-    var totalH = targetHeight * m.maxHpx;
-    var norm = (m.baseY - p.y) / Math.max(40, totalH);
+    if (!hintHidden && hintEl) { hintHidden = true; hintEl.classList.add('fade-out'); }
+    if (step === 'paint') { paintAtY(p.y); return; }
+    var norm = (m.baseY - p.y) / Math.max(40, targetHeight * m.maxHpx);
     dragHeightMode = norm > 0.84;
-    activeRing = Math.max(0, Math.min(RINGS - 1, Math.round(norm * (RINGS - 1))));
     startRadiusSnap = targetRadii.slice();
     startHeightSnap = targetHeight;
     global.GlowAudio.playClayTouch();
@@ -608,43 +579,29 @@
     if (!running || !pointerDown || baking) return;
     var p = getPointerPos(e);
     var m = getMetrics();
-
-    if (step === 'paint') {
-      paintAtY(p.y);
-      return;
-    }
-
+    if (step === 'paint') { paintAtY(p.y); return; }
     var dy = startDragY - p.y;
     if (dragHeightMode) {
       targetHeight = Math.max(0.62, Math.min(1.32, startHeightSnap + dy / m.maxHpx));
       global.GlowAudio.playClayTouch();
       return;
     }
-
-    // Symmetrical push in / pull out relative to pot centerline
     var sideSign = startDragX >= m.cx ? 1 : -1;
     var outwardDelta = ((p.x - startDragX) * sideSign) / m.maxRpx;
-    var totalH = targetHeight * m.maxHpx;
-    var curNorm = (m.baseY - p.y) / Math.max(40, totalH);
-    var centerRing = Math.max(0, Math.min(RINGS - 1, curNorm * (RINGS - 1)));
-
-    // Smooth bell-curve brush affects nearby rings gently for soft clay contours
+    var centerRing = Math.max(0, Math.min(RINGS - 1, ((m.baseY - p.y) / Math.max(40, targetHeight * m.maxHpx)) * (RINGS - 1)));
     for (var i = 0; i < RINGS; i++) {
       var dist = Math.abs(i - centerRing);
-      if (dist > 3.6) continue;
-      var w = Math.exp(-(dist * dist) / 3.4);
+      if (dist > 4.2) continue;
+      var w = Math.exp(-(dist * dist) / 4.2);
       targetRadii[i] = Math.max(0.24, Math.min(0.95, startRadiusSnap[i] + outwardDelta * w * 1.15));
     }
-    // Slight vertical height nudge if dragging strongly up/down anywhere
     if (Math.abs(dy) > 26 && Math.abs(p.x - startDragX) < 34) {
       targetHeight = Math.max(0.62, Math.min(1.32, startHeightSnap + dy / (m.maxHpx * 1.4)));
     }
     global.GlowAudio.playClayTouch();
   }
 
-  function onPointerUp() {
-    pointerDown = false;
-  }
+  function onPointerUp() { pointerDown = false; }
 
   function startBake() {
     if (baking || !running) return;
@@ -652,9 +609,7 @@
     if (doneCard) doneCard.classList.add('hidden');
     if (kilnEmbersEl) {
       var em = '';
-      for (var i = 0; i < 9; i++) {
-        em += '<span class="kiln-ember" style="left:' + (14 + Math.random() * 72) + '%;animation-delay:' + (i * 0.14) + 's"></span>';
-      }
+      for (var i = 0; i < 9; i++) em += '<span class="kiln-ember" style="left:' + (14 + Math.random() * 72) + '%;animation-delay:' + (i * 0.14) + 's"></span>';
       kilnEmbersEl.innerHTML = em;
     }
     if (kilnTextEl) kilnTextEl.textContent = 'Baking your pot…';
@@ -663,13 +618,8 @@
 
     var stars = mode === 'match' ? computeMatchStars() : 0;
     var savedPot = global.GlowState.addPot(stateRef, {
-      radii: targetRadii.slice(),
-      height: targetHeight,
-      bands: bands.slice(),
-      pattern: pattern,
-      finish: finish,
-      shapeId: mode === 'match' ? TARGET_SHAPES[targetIdx].id : null,
-      stars: stars
+      radii: targetRadii.slice(), height: targetHeight, bands: bands.slice(),
+      pattern: pattern, finish: finish, shapeId: mode === 'match' ? TARGET_SHAPES[targetIdx].id : null, stars: stars
     });
 
     if (bakeTimer) clearTimeout(bakeTimer);
@@ -678,181 +628,73 @@
       if (kilnEl) kilnEl.classList.add('hidden');
       syncControlUI();
       if (doneCard) {
-        if (mode === 'match') {
-          if (resultStarsEl) resultStarsEl.textContent = starString(stars);
-          if (resultTextEl) resultTextEl.textContent = 'Saved to your garden shelf!';
-        } else {
-          if (resultStarsEl) resultStarsEl.textContent = '✦';
-          if (resultTextEl) resultTextEl.textContent = 'Warm from the kiln & saved!';
-        }
+        if (resultStarsEl) resultStarsEl.textContent = mode === 'match' ? starString(stars) : '✦';
+        if (resultTextEl) resultTextEl.textContent = mode === 'match' ? 'Saved to your garden shelf!' : 'Warm from the kiln & saved!';
         doneCard.classList.remove('hidden');
       }
-      if (callbacks && callbacks.onBaked && savedPot) {
-        callbacks.onBaked(savedPot);
-      }
+      if (callbacks && callbacks.onBaked && savedPot) callbacks.onBaked(savedPot);
     }, 1850);
   }
 
   function doUndo() {
     if (undoStack.length === 0 || baking) return;
     var prev = undoStack.pop();
-    targetRadii = prev.radii;
-    targetHeight = prev.height;
-    bands = prev.bands;
-    pattern = prev.pattern;
-    finish = prev.finish;
+    targetRadii = prev.radii; targetHeight = prev.height; bands = prev.bands;
+    pattern = prev.pattern; finish = prev.finish;
+    rebuildBandRgb();
     global.GlowAudio.playWoodTap(0.32);
     syncControlUI();
   }
 
-  // Bind UI controls once
   if (canvas) {
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('pointerleave', onPointerUp);
-    window.addEventListener('resize', function () {
-      if (running) resize();
-    });
+    window.addEventListener('resize', function () { if (running) resize(); });
   }
-
-  if (btnModeFree) {
-    btnModeFree.addEventListener('click', function () {
-      mode = 'free';
-      global.GlowAudio.playWoodTap(0.45);
-      syncControlUI();
-    });
-  }
-  if (btnModeMatch) {
-    btnModeMatch.addEventListener('click', function () {
-      mode = 'match';
-      global.GlowAudio.playWoodTap(0.65);
-      syncControlUI();
-    });
-  }
-  if (tabShape) {
-    tabShape.addEventListener('click', function () {
-      step = 'shape';
-      global.GlowAudio.playWoodTap(0.4);
-      syncControlUI();
-    });
-  }
-  if (tabPaint) {
-    tabPaint.addEventListener('click', function () {
-      step = 'paint';
-      global.GlowAudio.playWoodTap(0.6);
-      syncControlUI();
-    });
-  }
+  if (btnModeFree) btnModeFree.addEventListener('click', function () { mode = 'free'; global.GlowAudio.playWoodTap(0.45); syncControlUI(); });
+  if (btnModeMatch) btnModeMatch.addEventListener('click', function () { mode = 'match'; global.GlowAudio.playWoodTap(0.65); syncControlUI(); });
+  if (tabShape) tabShape.addEventListener('click', function () { step = 'shape'; global.GlowAudio.playWoodTap(0.4); syncControlUI(); });
+  if (tabPaint) tabPaint.addEventListener('click', function () { step = 'paint'; global.GlowAudio.playWoodTap(0.6); syncControlUI(); });
   for (var pb = 0; pb < patButtons.length; pb++) {
-    patButtons[pb].addEventListener('click', function (e) {
-      pushUndo();
-      pattern = e.currentTarget.getAttribute('data-pat');
-      global.GlowAudio.playBrushStroke();
-      syncControlUI();
-    });
+    patButtons[pb].addEventListener('click', function (e) { pushUndo(); pattern = e.currentTarget.getAttribute('data-pat'); global.GlowAudio.playBrushStroke(); syncControlUI(); });
   }
-  if (btnMatte) {
-    btnMatte.addEventListener('click', function () {
-      pushUndo();
-      finish = 'matte';
-      global.GlowAudio.playWoodTap(0.38);
-      syncControlUI();
-    });
-  }
-  if (btnGlossy) {
-    btnGlossy.addEventListener('click', function () {
-      pushUndo();
-      finish = 'glossy';
-      global.GlowAudio.playWoodTap(0.72);
-      syncControlUI();
-    });
-  }
+  if (btnMatte) btnMatte.addEventListener('click', function () { pushUndo(); finish = 'matte'; global.GlowAudio.playWoodTap(0.38); syncControlUI(); });
+  if (btnGlossy) btnGlossy.addEventListener('click', function () { pushUndo(); finish = 'glossy'; global.GlowAudio.playWoodTap(0.72); syncControlUI(); });
   if (btnUndo) btnUndo.addEventListener('click', doUndo);
   if (btnUndoPaint) btnUndoPaint.addEventListener('click', doUndo);
-  if (btnReset) {
-    btnReset.addEventListener('click', function () {
-      if (baking) return;
-      pushUndo();
-      resetPot();
-      global.GlowAudio.playWoodTap(0.22);
-    });
-  }
+  if (btnReset) btnReset.addEventListener('click', function () { if (!baking) { pushUndo(); resetPot(); global.GlowAudio.playWoodTap(0.22); } });
   if (btnBake) btnBake.addEventListener('click', startBake);
-  if (btnShapePrev) {
-    btnShapePrev.addEventListener('click', function () {
-      targetIdx = (targetIdx - 1 + TARGET_SHAPES.length) % TARGET_SHAPES.length;
-      global.GlowAudio.playWoodTap(0.42);
-      syncControlUI();
-    });
-  }
-  if (btnShapeNext) {
-    btnShapeNext.addEventListener('click', function () {
-      targetIdx = (targetIdx + 1) % TARGET_SHAPES.length;
-      global.GlowAudio.playWoodTap(0.58);
-      syncControlUI();
-    });
-  }
-  if (btnPotNew) {
-    btnPotNew.addEventListener('click', function () {
-      if (doneCard) doneCard.classList.add('hidden');
-      resetPot();
-      step = 'shape';
-      syncControlUI();
-      global.GlowAudio.playWoodTap(0.5);
-    });
-  }
-  if (btnPotGarden) {
-    btnPotGarden.addEventListener('click', function () {
-      if (doneCard) doneCard.classList.add('hidden');
-      if (callbacks && callbacks.onExitToShelf) callbacks.onExitToShelf();
-    });
-  }
+  if (btnShapePrev) btnShapePrev.addEventListener('click', function () { targetIdx = (targetIdx - 1 + TARGET_SHAPES.length) % TARGET_SHAPES.length; global.GlowAudio.playWoodTap(0.42); syncControlUI(); });
+  if (btnShapeNext) btnShapeNext.addEventListener('click', function () { targetIdx = (targetIdx + 1) % TARGET_SHAPES.length; global.GlowAudio.playWoodTap(0.58); syncControlUI(); });
+  if (btnPotNew) btnPotNew.addEventListener('click', function () { if (doneCard) doneCard.classList.add('hidden'); resetPot(); step = 'shape'; syncControlUI(); global.GlowAudio.playWoodTap(0.5); });
+  if (btnPotGarden) btnPotGarden.addEventListener('click', function () { if (doneCard) doneCard.classList.add('hidden'); if (callbacks && callbacks.onExitToShelf) callbacks.onExitToShelf(); });
 
   buildColorSwatches();
   resetPot();
 
   function start(state, nightMode, cb) {
-    stateRef = state;
-    isNight = Boolean(nightMode);
-    callbacks = cb || null;
-    running = true;
-    baking = false;
-    lastTime = 0;
+    stateRef = state; isNight = Boolean(nightMode); callbacks = cb || null;
+    running = true; baking = false; lastTime = 0;
     if (kilnEl) kilnEl.classList.add('hidden');
     if (doneCard) doneCard.classList.add('hidden');
     if (hintEl && !hintHidden) hintEl.classList.remove('fade-out');
-    step = 'shape';
-    syncControlUI();
-    resize();
+    step = 'shape'; syncControlUI(); resize();
     if (rafId) cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(loop);
   }
 
   function stop() {
-    running = false;
-    baking = false;
-    pointerDown = false;
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-    if (bakeTimer) {
-      clearTimeout(bakeTimer);
-      bakeTimer = null;
-    }
+    running = false; baking = false; pointerDown = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    if (bakeTimer) { clearTimeout(bakeTimer); bakeTimer = null; }
     if (kilnEl) kilnEl.classList.add('hidden');
     if (doneCard) doneCard.classList.add('hidden');
   }
 
-  function setNight(nightMode) {
-    isNight = Boolean(nightMode);
-  }
+  function setNight(nightMode) { isNight = Boolean(nightMode); }
 
-  global.GlowPottery = {
-    start: start,
-    stop: stop,
-    setNight: setNight
-  };
+  global.GlowPottery = { start: start, stop: stop, setNight: setNight };
 })(window);

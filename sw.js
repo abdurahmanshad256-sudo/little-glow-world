@@ -1,5 +1,5 @@
 /* Offline cache for Little Glow World — works without internet after the first visit, and updates cleanly when online */
-var CACHE_NAME = 'little-glow-world-v8';
+var CACHE_NAME = 'little-glow-world-v10';
 var ASSETS = [
   './',
   './index.html',

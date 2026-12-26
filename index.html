@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="description" content="Little Glow World — a relaxing magical garden with pond ripples, cozy visitor homes, and a magic pottery wheel." />
-  <meta name="theme-color" content="#76c4ec" id="meta-theme-color" />
+  <meta name="theme-color" content="#519450" id="meta-theme-color" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -93,7 +93,7 @@
     <section id="screen-pond" class="screen" aria-label="Pond Ripples game" hidden>
       <div class="pond-bloom-dots" id="pond-bloom-dots" aria-label="Lily buds opened"></div>
       <canvas id="pond-canvas" class="pond-canvas"></canvas>
-      <div id="pond-hint" class="gentle-hint" aria-hidden="true">Tap for ripples · Drag to look around</div>
+      <div id="pond-hint" class="gentle-hint" aria-hidden="true">Tap ripple · Hold fish food · Drag/pinch</div>
       <div id="pond-celebration" class="pond-celebration hidden" aria-live="polite"></div>
     </section>
 
@@ -161,16 +161,6 @@
           </div>
           <button id="btn-shape-next" class="mini-pill-btn" type="button" aria-label="Next shape">›</button>
         </div>
-
-        <!-- Finished stars / celebration card -->
-        <div id="pottery-done-card" class="pottery-done-card hidden" aria-live="polite">
-          <div id="pottery-result-stars" class="result-stars"></div>
-          <div id="pottery-result-text" class="result-text">Saved to your shelf!</div>
-          <div class="result-actions">
-            <button id="btn-pot-new" class="soft-btn done-btn-sm" type="button">Make another</button>
-            <button id="btn-pot-garden" class="soft-btn calm-btn-sm" type="button">See shelf</button>
-          </div>
-        </div>
       </div>
 
       <!-- Right: Cozy side controls (no dragging needed) -->
@@ -228,6 +218,16 @@
           <div class="kiln-glow"></div>
           <div id="kiln-embers" class="kiln-embers"></div>
           <div class="kiln-text" id="kiln-text">Baking your pot…</div>
+        </div>
+      </div>
+
+      <!-- Finished stars / celebration card (above whole screen!) -->
+      <div id="pottery-done-card" class="pottery-done-card hidden" aria-live="polite">
+        <div id="pottery-result-stars" class="result-stars"></div>
+        <div id="pottery-result-text" class="result-text">Saved to your shelf!</div>
+        <div class="result-actions">
+          <button id="btn-pot-new" class="soft-btn done-btn-sm" type="button">Make another</button>
+          <button id="btn-pot-garden" class="soft-btn calm-btn-sm" type="button">See shelf</button>
         </div>
       </div>
     </section>

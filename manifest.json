@@ -5,9 +5,10 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "landscape",
   "background_color": "#519450",
-  "theme_color": "#76c4ec",
+  "theme_color": "#519450",
   "categories": ["games", "relaxation"],
   "icons": [
     {

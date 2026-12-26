@@ -521,6 +521,39 @@
       fl.stop(now + 0.48);
       return;
     }
+    if (kind === 'windmill' || kind === 'swing') {
+      var ws = ac.createBufferSource(); ws.buffer = makeNoiseBuffer(ac);
+      var wbp = ac.createBiquadFilter(); wbp.type = 'bandpass';
+      wbp.frequency.setValueAtTime(kind === 'windmill' ? 520 : 680, now);
+      wbp.frequency.exponentialRampToValueAtTime(kind === 'windmill' ? 320 : 480, now + 0.42);
+      var wg = ac.createGain();
+      wg.gain.setValueAtTime(0.0001, now); wg.gain.linearRampToValueAtTime(0.06, now + 0.08); wg.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+      ws.connect(wbp); wbp.connect(wg); wg.connect(masterGain); ws.start(now); ws.stop(now + 0.52);
+      return;
+    }
+    if (kind === 'well') { playWaterChime(0.55, false); return; }
+    if (kind === 'birdhouse') { playMelodicBird(); return; }
+    if (kind === 'cat') {
+      var co = ac.createOscillator(), cg2 = ac.createGain();
+      co.type = 'sine'; co.frequency.setValueAtTime(190, now); co.frequency.exponentialRampToValueAtTime(160, now + 0.25);
+      cg2.gain.setValueAtTime(0.0001, now); cg2.gain.linearRampToValueAtTime(0.045, now + 0.05); cg2.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+      co.connect(cg2); cg2.connect(masterGain); co.start(now); co.stop(now + 0.32);
+      return;
+    }
+    if (kind === 'bee') {
+      var bo = ac.createOscillator(), bg2 = ac.createGain();
+      bo.type = 'triangle'; bo.frequency.setValueAtTime(220, now); bo.frequency.linearRampToValueAtTime(248, now + 0.14); bo.frequency.linearRampToValueAtTime(215, now + 0.26);
+      bg2.gain.setValueAtTime(0.0001, now); bg2.gain.linearRampToValueAtTime(0.032, now + 0.04); bg2.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+      bo.connect(bg2); bg2.connect(masterGain); bo.start(now); bo.stop(now + 0.3);
+      return;
+    }
+    if (kind === 'butterfly') {
+      var bch = ac.createOscillator(), bfg = ac.createGain();
+      bch.type = 'sine'; bch.frequency.setValueAtTime(880, now); bch.frequency.exponentialRampToValueAtTime(1174.66, now + 0.16);
+      bfg.gain.setValueAtTime(0.0001, now); bfg.gain.linearRampToValueAtTime(0.048, now + 0.02); bfg.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+      bch.connect(bfg); bfg.connect(masterGain); bch.start(now); bch.stop(now + 0.42);
+      return;
+    }
     var notes = [587.33, 880.0];
     for (var i = 0; i < 2; i++) {
       var t = now + i * 0.095;
