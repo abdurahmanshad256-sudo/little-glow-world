@@ -116,6 +116,9 @@
       { x: worldW * 0.64, y: worldH * 0.48, angle: 2.5, speed: 50, size: 17, body: '#f57e77', shade: '#bd4a46', spot: '#ffe8de', phase: 2.1 },
       { x: worldW * 0.48, y: worldH * 0.80, angle: -1.2, speed: 46, size: 15, body: '#ffd166', shade: '#cc8f2e', spot: '#fffbe8', phase: 4.0 }
     ];
+    if (stateRef && global.GlowState.hasReward(stateRef, 'fish')) {
+      fish.push({ x: worldW * 0.50, y: worldH * 0.54, angle: -0.35, speed: 56, size: 22, body: '#ffe866', shade: '#cf8e16', spot: '#fffef0', phase: 1.0, golden: true });
+    }
     ducks = [
       { x: worldW * 0.36, y: worldH * 0.42, angle: 0.2, speed: 54, scale: 1.0, body: '#fff8ea', head: '#4f9968', phase: 0, wakeT: 0 },
       { x: worldW * 0.63, y: worldH * 0.58, angle: 2.9, speed: 48, scale: 0.86, body: '#fff2cf', head: '#d99e52', phase: 1.8, wakeT: 0.25 }
@@ -183,10 +186,11 @@
     roundCelebrating = true;
     global.GlowAudio.playCelebrate();
     var reward = global.GlowState.addDecoration(stateRef);
+    global.GlowState.recordPondRound(stateRef);
     var iconHTML = reward
       ? '<svg viewBox="-26 -46 52 54">' + global.GlowArt.decorationSVG(reward.type, reward.variant) + '</svg>'
-      : '<svg viewBox="-24 -24 48 48"><circle cx="0" cy="0" r="10" fill="#f9a9c4"/><circle cx="0" cy="0" r="5" fill="#ffe17d"/></svg>';
-    var text = reward ? ('Added a ' + reward.type + ' to your garden') : 'Your garden is full of blooms';
+      : '<svg viewBox="-24 -24 48 48"><circle cx="0" cy="0" r="10" fill="#ffe878"/><circle cx="0" cy="0" r="5" fill="#fffef0"/></svg>';
+    var text = reward ? ('+1 Glow Drop & new ' + reward.type + '!') : '+1 Glow Drop for the Magic Tree!';
     if (reward && callbacks && callbacks.onReward) callbacks.onReward(reward);
 
     if (celebEl) {
@@ -470,6 +474,13 @@
   function drawFish(fi) {
     ctx.save(); ctx.translate(fi.x, fi.y); ctx.rotate(fi.angle);
     var wag = Math.sin(fi.phase) * 0.34, s = fi.size;
+    if (fi.golden) {
+      var halo = ctx.createRadialGradient(0, 0, s * 0.3, 0, 0, s * 2.1);
+      halo.addColorStop(0, 'rgba(255, 244, 150, 0.58)');
+      halo.addColorStop(1, 'rgba(255, 224, 90, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(0, 0, s * 2.1, 0, Math.PI * 2); ctx.fill();
+    }
     // Translucent swaying tail
     ctx.save(); ctx.translate(-s * 0.88, 0); ctx.rotate(wag);
     ctx.fillStyle = fi.spot; ctx.globalAlpha = 0.86;
@@ -484,6 +495,10 @@
     fg.addColorStop(0, fi.body); fg.addColorStop(1, fi.shade);
     ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(0, 0, s * 1.06, s * 0.5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = fi.spot; ctx.beginPath(); ctx.ellipse(s * 0.16, -s * 0.08, s * 0.4, s * 0.22, 0.25, 0, Math.PI * 2); ctx.fill();
+    if (fi.golden) {
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath(); ctx.arc(-s * 0.15, -s * 0.12, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.fillStyle = '#33241d'; ctx.beginPath(); ctx.arc(s * 0.62, -s * 0.22, 2, 0, Math.PI * 2); ctx.arc(s * 0.62, s * 0.22, 2, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
@@ -672,6 +687,18 @@
     ripples = []; splashDrops = []; sparkles = []; pointers.clear();
     if (celebEl) celebEl.classList.add('hidden');
     if (hintEl && !hintDismissed) hintEl.classList.remove('fade-out');
+    var newFishEl = document.getElementById('pond-new-badge');
+    if (newFishEl) {
+      if (global.GlowState.isRewardNew(state, 'fish')) {
+        newFishEl.classList.remove('hidden');
+        setTimeout(function () {
+          newFishEl.classList.add('hidden');
+          global.GlowState.markRewardSeen(state, 'fish');
+        }, 4200);
+      } else {
+        newFishEl.classList.add('hidden');
+      }
+    }
     resize(); initBuds(); initCreatures();
     if (rafId) cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(loop);

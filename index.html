@@ -52,6 +52,14 @@
       </div>
 
       <div class="top-right">
+        <button id="btn-festival" class="round-btn icon-btn festival-btn hidden" type="button" aria-label="Lantern festival" aria-pressed="false" title="Lantern festival">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6.5" y="5" width="11" height="13" rx="5" fill="#ffd270" fill-opacity="0.72"></rect>
+            <line x1="12" y1="2" x2="12" y2="5"></line>
+            <line x1="10" y1="21" x2="14" y2="21"></line>
+          </svg>
+        </button>
+
         <button id="btn-center" class="round-btn icon-btn" type="button" aria-label="Return to centre" title="Return to centre">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4"></circle>
@@ -81,6 +89,8 @@
       </div>
 
       <div id="garden-scene" class="garden-scene"></div>
+      <div id="garden-festival-glow" class="garden-festival-glow hidden" aria-hidden="true"></div>
+      <div id="garden-drop-fx" class="garden-drop-fx" aria-hidden="true"></div>
 
       <div id="garden-drag-hint" class="garden-drag-hint" aria-hidden="true">
         <span>‹ Drag to explore ›</span>
@@ -91,6 +101,7 @@
 
     <!-- SCREEN 2: GAME 1 - POND RIPPLES (bigger than screen, draggable, ducks, hidden frog, waterfall) -->
     <section id="screen-pond" class="screen" aria-label="Pond Ripples game" hidden>
+      <div id="pond-new-badge" class="reward-pill-new hidden" aria-live="polite">NEW · Golden fish!</div>
       <div class="pond-bloom-dots" id="pond-bloom-dots" aria-label="Lily buds opened"></div>
       <canvas id="pond-canvas" class="pond-canvas"></canvas>
       <div id="pond-hint" class="gentle-hint" aria-hidden="true">Tap ripple · Hold fish food · Drag/pinch</div>
@@ -256,6 +267,8 @@
           <button class="sky-slot-btn" data-slot="2" type="button">3</button>
           <button id="btn-sky-save-slot" class="sky-save-btn" type="button">Save</button>
         </div>
+
+        <button id="btn-sky-gold" class="sky-gold-btn hidden" type="button" aria-label="Golden marble">Gold</button>
       </div>
 
       <!-- Compact floating actions for selected user-placed piece -->
@@ -343,6 +356,33 @@
         </div>
       </div>
     </section>
+
+    <!-- MAGIC TREE PROGRESS MODAL -->
+    <div id="modal-tree" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tree-modal-title">
+      <div class="modal-card tree-modal-card">
+        <div class="tree-modal-head">
+          <h2 id="tree-modal-title">Magic Tree</h2>
+          <span id="tree-drops-pill" class="tree-drops-pill">✦ 0 drops</span>
+        </div>
+        <div class="tree-progress-wrap">
+          <div id="tree-progress-fill" class="tree-progress-fill"></div>
+        </div>
+        <p id="tree-next-text" class="tree-next-text">Next reward at 5 drops</p>
+        <div id="tree-rewards-row" class="tree-rewards-row" aria-label="Rewards"></div>
+        <p class="tree-earn-hint">Bloom pond · Build homes · Bake & match pots · Star marble paths</p>
+        <button id="btn-close-tree" class="soft-btn calm-btn tree-close-btn" type="button">Close</button>
+      </div>
+    </div>
+
+    <!-- SHORT MILESTONE REWARD CELEBRATION -->
+    <div id="modal-reward" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="New reward unlocked">
+      <div class="modal-card reward-modal-card">
+        <div class="reward-stars">✦ ✦ ✦</div>
+        <h2 id="reward-title">New reward!</h2>
+        <p id="reward-desc" class="confirm-text">Check your garden to try it!</p>
+        <button id="btn-close-reward" class="soft-btn done-btn-sm" type="button">Yay!</button>
+      </div>
+    </div>
 
     <!-- SETTINGS MODAL -->
     <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">

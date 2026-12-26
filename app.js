@@ -20,11 +20,27 @@
   var gardenToast = document.getElementById('garden-toast');
 
   var btnSettings = document.getElementById('btn-settings');
+  var btnFestival = document.getElementById('btn-festival');
   var btnCenter = document.getElementById('btn-center');
   var btnBack = document.getElementById('btn-back');
   var btnMute = document.getElementById('btn-mute');
   var iconSoundOn = document.getElementById('icon-sound-on');
   var iconSoundOff = document.getElementById('icon-sound-off');
+
+  var festivalGlow = document.getElementById('garden-festival-glow');
+  var dropFxLayer = document.getElementById('garden-drop-fx');
+
+  var modalTree = document.getElementById('modal-tree');
+  var treeDropsPill = document.getElementById('tree-drops-pill');
+  var treeProgressFill = document.getElementById('tree-progress-fill');
+  var treeNextText = document.getElementById('tree-next-text');
+  var treeRewardsRow = document.getElementById('tree-rewards-row');
+  var btnCloseTree = document.getElementById('btn-close-tree');
+
+  var modalReward = document.getElementById('modal-reward');
+  var rewardTitleEl = document.getElementById('reward-title');
+  var rewardDescEl = document.getElementById('reward-desc');
+  var btnCloseReward = document.getElementById('btn-close-reward');
 
   var modalSettings = document.getElementById('modal-settings');
   var settingsMain = document.getElementById('settings-main');
@@ -188,11 +204,13 @@
     var hpHomes = document.getElementById('hotspot-homes');
     var hpPottery = document.getElementById('hotspot-pottery');
     var hpSky = document.getElementById('hotspot-sky');
+    var hpTree = document.getElementById('hotspot-tree');
 
     if (hpPond) hpPond.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } window.GlowAudio.playWaterChime(0.45, true); showScreen('pond', true); });
     if (hpHomes) hpHomes.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } window.GlowAudio.playWoodTap(0.5); showScreen('homes', true); });
     if (hpPottery) hpPottery.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } window.GlowAudio.playWoodTap(0.65); showScreen('pottery', true); });
     if (hpSky) hpSky.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } window.GlowAudio.playSkyWind(); showScreen('sky', true); });
+    if (hpTree) hpTree.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } openTreeModal(); });
 
     var interactive = gardenScene.querySelectorAll('[data-tap]');
     for (var i = 0; i < interactive.length; i++) {
@@ -263,6 +281,10 @@
       showScreen('sky', true);
       return;
     }
+    if (kind === 'magictree') {
+      openTreeModal();
+      return;
+    }
     window.GlowAudio.playGardenTap(kind);
 
     var d = getScaledDims();
@@ -279,11 +301,125 @@
     spawnGardenFx(kind, wx, wy);
   }
 
+  function syncFestivalUI() {
+    var hasFest = window.GlowState.hasReward(state, 'festival');
+    var festOn = hasFest && Boolean(state.festivalOn);
+    if (btnFestival) {
+      btnFestival.classList.toggle('hidden', currentScreen !== 'garden' || !hasFest);
+      btnFestival.classList.toggle('is-on', festOn);
+      btnFestival.classList.toggle('has-new', hasFest && window.GlowState.isRewardNew(state, 'festival'));
+      btnFestival.setAttribute('aria-pressed', festOn ? 'true' : 'false');
+    }
+    if (festivalGlow) {
+      festivalGlow.classList.toggle('hidden', !festOn);
+    }
+  }
+
   function renderGarden() {
     hasRenderedGarden = true;
     window.GlowArt.renderGardenScene(gardenScene, state, isNight);
     bindGardenWorldEvents();
     layoutGardenWorld();
+    syncFestivalUI();
+  }
+
+  function rewardGlyph(id) {
+    if (id === 'fish') return '<svg viewBox="0 0 28 24" width="24" height="21" aria-hidden="true"><path d="M5 12 L0 7 V17 Z" fill="#ffd859" stroke="#a66c0a" stroke-width="1.2"/><ellipse cx="15" cy="12" rx="10" ry="6.2" fill="#ffe66b" stroke="#a66c0a" stroke-width="1.2"/><circle cx="20.5" cy="10.5" r="1.4" fill="#4f3306"/></svg>';
+    if (id === 'roof') return '<svg viewBox="0 0 28 24" width="24" height="21" aria-hidden="true"><path d="M2 18 C3 5 25 5 26 18 Z" fill="url(#hr-rainbow)" stroke="#7c508a" stroke-width="1.3"/></svg>';
+    if (id === 'galaxy') return '<svg viewBox="0 0 28 24" width="24" height="21" aria-hidden="true"><circle cx="14" cy="12" r="9.5" fill="#3a2370" stroke="#c99bff" stroke-width="1.4"/><circle cx="10" cy="9" r="1.6" fill="#fff8c8"/><circle cx="18" cy="14" r="1.3" fill="#b8f0ff"/><circle cx="16" cy="7.5" r="1.1" fill="#ffd6ff"/></svg>';
+    if (id === 'marble') return '<svg viewBox="0 0 28 24" width="24" height="21" aria-hidden="true"><circle cx="14" cy="12" r="9" fill="#f5b822" stroke="#965d08" stroke-width="1.3"/><ellipse cx="11" cy="9" rx="3" ry="1.9" fill="#fff9c4" transform="rotate(-28 11 9)"/></svg>';
+    return '<svg viewBox="0 0 28 24" width="24" height="21" aria-hidden="true"><rect x="8" y="4" width="12" height="16" rx="5.5" fill="#ffbe66" stroke="#9e572b" stroke-width="1.4"/><rect x="11" y="8" width="6" height="8" rx="3" fill="#fffbe0"/></svg>';
+  }
+
+  function openTreeModal() {
+    if (!modalTree) return;
+    window.GlowAudio.playGlowDropChime(2);
+    var drops = state.glowDrops || 0;
+    var next = window.GlowState.getNextMilestone(drops);
+    if (treeDropsPill) treeDropsPill.textContent = '✦ ' + drops + (drops === 1 ? ' drop' : ' drops');
+    if (treeProgressFill) {
+      var pct = next ? Math.min(100, Math.round((drops / next.drops) * 100)) : 100;
+      treeProgressFill.style.width = pct + '%';
+    }
+    if (treeNextText) {
+      treeNextText.textContent = next
+        ? ('Next: ' + next.title + ' · ' + (next.drops - drops) + ' more ' + ((next.drops - drops) === 1 ? 'drop' : 'drops'))
+        : 'All 5 Magic Tree rewards unlocked!';
+    }
+    if (treeRewardsRow) {
+      var ms = window.GlowState.REWARD_MILESTONES;
+      var html = '';
+      for (var i = 0; i < ms.length; i++) {
+        var m = ms[i];
+        var won = drops >= m.drops;
+        var isNew = won && window.GlowState.isRewardNew(state, m.id);
+        html +=
+          '<div class="tree-reward-tile' + (won ? ' won' : '') + '">' +
+            (isNew ? '<span class="tile-new-dot"></span>' : '') +
+            '<span class="tree-reward-icon">' + rewardGlyph(m.id) + '</span>' +
+            '<span class="tree-reward-name">' + m.title + '</span>' +
+            '<span class="tree-reward-cost">' + (won ? 'Won ✓' : (m.drops + ' ✦')) + '</span>' +
+          '</div>';
+      }
+      treeRewardsRow.innerHTML = html;
+    }
+    modalTree.classList.remove('hidden');
+  }
+
+  function closeTreeModal() {
+    if (modalTree) modalTree.classList.add('hidden');
+  }
+
+  function showRewardCelebration(unlockedIds) {
+    if (!modalReward || !unlockedIds || unlockedIds.length === 0) return;
+    var first = window.GlowState.getMilestone(unlockedIds[0]);
+    if (!first) return;
+    if (rewardTitleEl) rewardTitleEl.textContent = first.title + ' unlocked!';
+    if (rewardDescEl) {
+      rewardDescEl.textContent = unlockedIds.length > 1
+        ? ('+' + (unlockedIds.length - 1) + ' more reward ready! Open the Magic Tree to see.')
+        : ('Look in ' + first.where + ' for your new mark!');
+    }
+    window.GlowAudio.playRewardFanfare();
+    modalReward.classList.remove('hidden');
+  }
+
+  function flyDropsToTree(count, unlockedIds) {
+    if (!dropFxLayer || count <= 0) {
+      if (unlockedIds && unlockedIds.length) showRewardCelebration(unlockedIds);
+      return;
+    }
+    var orbs = Math.min(8, Math.max(1, count));
+    var treeBtn = document.getElementById('magic-tree-node');
+    var rect = treeBtn ? treeBtn.getBoundingClientRect() : null;
+    var tx = (rect && rect.width > 0) ? (rect.left + rect.width * 0.5) : (window.innerWidth * 0.42);
+    var ty = (rect && rect.height > 0) ? (rect.top + rect.height * 0.42) : (window.innerHeight * 0.36);
+
+    window.GlowAudio.playGlowDropChime(orbs);
+    for (var i = 0; i < orbs; i++) {
+      (function (idx) {
+        var orb = document.createElement('span');
+        orb.className = 'flying-glow-drop';
+        var sx = window.innerWidth * (0.28 + Math.random() * 0.44);
+        var sy = window.innerHeight * (0.72 + Math.random() * 0.14);
+        orb.style.left = sx + 'px';
+        orb.style.top = sy + 'px';
+        orb.style.setProperty('--tx', Math.round(tx - sx) + 'px');
+        orb.style.setProperty('--ty', Math.round(ty - sy) + 'px');
+        orb.style.animationDelay = (idx * 90) + 'ms';
+        dropFxLayer.appendChild(orb);
+        setTimeout(removeNode, 1100 + idx * 90, orb);
+      })(i);
+    }
+
+    setTimeout(function () {
+      var treeEl = document.getElementById('magic-tree-node');
+      if (treeEl) replayClass(treeEl.querySelector('.tap-bounce-target'), 'react-bounce', 620);
+      showToast('+' + count + (count === 1 ? ' Glow Drop' : ' Glow Drops') + ' for the Magic Tree!');
+      if (unlockedIds && unlockedIds.length) {
+        setTimeout(function () { showRewardCelebration(unlockedIds); }, 380);
+      }
+    }, 680 + Math.min(4, orbs) * 60);
   }
 
   function showToast(msg) {
@@ -305,6 +441,7 @@
   function showScreen(target, pushHistory) {
     if (target === currentScreen) return;
     closeSettings();
+    closeTreeModal();
     stopGlide();
     if (currentScreen === 'pond' && window.GlowPond) window.GlowPond.stop();
     if (currentScreen === 'homes' && window.GlowHomes) window.GlowHomes.stop();
@@ -330,6 +467,7 @@
     btnSettings.classList.toggle('hidden', !isGarden);
     btnCenter.classList.toggle('hidden', !isGarden);
     btnBack.classList.toggle('hidden', isGarden);
+    syncFestivalUI();
 
     if (pushHistory && window.history && window.history.pushState) {
       try { window.history.pushState({ screen: target }, '', '#' + target); } catch (e) {}
@@ -340,6 +478,10 @@
       if (pendingShelfPan) {
         pendingShelfPan = false;
         animateCamToWorld(window.GlowArt.SHELF_POS.x, window.GlowArt.SHELF_POS.y - 36, 1.0);
+      }
+      var flight = window.GlowState.takePendingFlight();
+      if (flight && flight.drops > 0) {
+        setTimeout(function () { flyDropsToTree(flight.drops, flight.unlocked); }, 220);
       }
     } else if (target === 'pond' && window.GlowPond) {
       window.GlowPond.start(state, isNight, {
@@ -476,6 +618,21 @@
     animateCamToWorld(window.GlowArt.POND_POS.x, window.GlowArt.POND_POS.y, 1.0);
   });
   btnSettings.addEventListener('click', openSettings);
+  if (btnFestival) {
+    btnFestival.addEventListener('click', function () {
+      if (!window.GlowState.hasReward(state, 'festival')) return;
+      state.festivalOn = !state.festivalOn;
+      window.GlowState.markRewardSeen(state, 'festival');
+      window.GlowState.save(state);
+      window.GlowAudio.playFestivalToggle(state.festivalOn);
+      renderGarden();
+      showToast(state.festivalOn ? 'Lantern festival on!' : 'Lantern festival off');
+    });
+  }
+  if (btnCloseTree) btnCloseTree.addEventListener('click', function () { window.GlowAudio.playSoftPop(); closeTreeModal(); });
+  if (modalTree) modalTree.addEventListener('click', function (e) { if (e.target === modalTree) closeTreeModal(); });
+  if (btnCloseReward) btnCloseReward.addEventListener('click', function () { window.GlowAudio.playSoftPop(); modalReward.classList.add('hidden'); });
+  if (modalReward) modalReward.addEventListener('click', function (e) { if (e.target === modalReward) modalReward.classList.add('hidden'); });
   btnCloseSettings.addEventListener('click', function () { window.GlowAudio.playSoftPop(); closeSettings(); });
   modalSettings.addEventListener('click', function (e) { if (e.target === modalSettings) closeSettings(); });
   btnAskReset.addEventListener('click', function () { window.GlowAudio.playSoftPop(); settingsMain.classList.add('hidden'); settingsConfirm.classList.remove('hidden'); });

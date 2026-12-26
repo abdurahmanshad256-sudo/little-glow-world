@@ -768,6 +768,30 @@
     playSkyNote(360, 'sine', 0.05, 0.14, 0);
   }
 
+  function playGlowDropChime(count) {
+    var n = Math.max(1, Math.min(4, count || 1));
+    var scale = [659.25, 783.99, 987.77, 1174.66];
+    for (var i = 0; i < n; i++) {
+      playSkyNote(scale[i % scale.length], 'sine', 0.072, 0.72, i * 0.09);
+      playSkyNote(scale[i % scale.length] * 1.5, 'triangle', 0.025, 0.42, i * 0.09 + 0.02);
+    }
+  }
+
+  function playRewardFanfare() {
+    var notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
+    for (var i = 0; i < notes.length; i++) {
+      playSkyNote(notes[i], 'triangle', 0.068, 0.96, i * 0.08);
+      playSkyNote(notes[i] * 2, 'sine', 0.02, 0.55, i * 0.08 + 0.01);
+    }
+  }
+
+  function playFestivalToggle(on) {
+    var notes = on ? [523.25, 659.25, 783.99, 1046.5] : [659.25, 523.25];
+    for (var i = 0; i < notes.length; i++) {
+      playSkyNote(notes[i], 'sine', 0.065, 0.65, i * 0.075);
+    }
+  }
+
   function setMuted(muted) {
     isMuted = Boolean(muted);
     if (masterGain && ctx) {
@@ -818,6 +842,9 @@
     playSkyStar: playSkyStar,
     playSkyFloatBack: playSkyFloatBack,
     playSkyWin: playSkyWin,
-    playSkyErase: playSkyErase
+    playSkyErase: playSkyErase,
+    playGlowDropChime: playGlowDropChime,
+    playRewardFanfare: playRewardFanfare,
+    playFestivalToggle: playFestivalToggle
   };
 })(window);

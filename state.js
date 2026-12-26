@@ -10,6 +10,17 @@
   var VALID_SKY_PIECES = ['windmill', 'bell', 'cloud', 'tunnel'];
   var SKY_SLOTS = 3;
 
+  var REWARD_MILESTONES = [
+    { id: 'fish',     drops: 5,  title: 'Golden fish',      where: 'Pond' },
+    { id: 'roof',     drops: 10, title: 'Rainbow roof',     where: 'Homes' },
+    { id: 'galaxy',   drops: 20, title: 'Galaxy paint',     where: 'Pottery' },
+    { id: 'marble',   drops: 30, title: 'Golden marble',    where: 'Sky Path' },
+    { id: 'festival', drops: 45, title: 'Lantern festival', where: 'Garden' }
+  ];
+
+  // In-memory queue of drops earned inside a game so they fly into the Magic Tree when returning to the garden
+  var pendingFlight = { drops: 0, unlocked: [] };
+
   function defaultState() {
     return {
       muted: false,
@@ -22,7 +33,19 @@
       pots: [],        // newest 12 finished pots for the garden shelf
       potteryStars: {}, // { shapeId: 1|2|3 }
       skyStars: {},     // { '1'..'8': 1|2|3 }
-      skySlots: [null, null, null] // 3 Free Build saved paths
+      skySlots: [null, null, null], // 3 Free Build saved paths
+      glowDrops: 0,
+      glowMigrated: false,
+      glowCredits: {
+        pondRounds: 0,
+        homes: { snail: false, ladybird: false, hedgehog: false },
+        potsBaked: 0,
+        potteryStars: {},
+        skyStars: {}
+      },
+      rewardsSeen: {},
+      festivalOn: false,
+      skyUseGoldMarble: false
     };
   }
 
@@ -33,7 +56,8 @@
     for (var i = 0; i < parts.length; i++) {
       var k = parts[i];
       var v = home[k];
-      if (typeof v !== 'number' || v < 0 || v > 2 || Math.floor(v) !== v) return null;
+      var maxV = k === 'roof' ? 3 : 2;
+      if (typeof v !== 'number' || v < 0 || v > maxV || Math.floor(v) !== v) return null;
       out[k] = v;
     }
     return out;
@@ -54,8 +78,9 @@
 
     var bands = [];
     for (var b = 0; b < 14; b++) {
-      var col = (Array.isArray(pot.bands) && typeof pot.bands[b] === 'string' && /^#[0-9a-fA-F]{6}$/.test(pot.bands[b]))
-        ? pot.bands[b]
+      var rawCol = Array.isArray(pot.bands) ? pot.bands[b] : null;
+      var col = (rawCol === 'galaxy' || (typeof rawCol === 'string' && /^#[0-9a-fA-F]{6}$/.test(rawCol)))
+        ? rawCol
         : '#c87d55';
       bands.push(col);
     }
@@ -187,6 +212,79 @@
         }
       }
 
+      if (parsed.rewardsSeen && typeof parsed.rewardsSeen === 'object') {
+        var rKeys = Object.keys(parsed.rewardsSeen);
+        for (var rk = 0; rk < rKeys.length; rk++) {
+          if (parsed.rewardsSeen[rKeys[rk]]) state.rewardsSeen[rKeys[rk]] = true;
+        }
+      }
+      state.festivalOn = Boolean(parsed.festivalOn);
+      state.skyUseGoldMarble = Boolean(parsed.skyUseGoldMarble);
+
+      // Load existing glow drops progress OR run a one-time migration from already-saved games!
+      if (parsed.glowMigrated) {
+        state.glowMigrated = true;
+        state.glowDrops = Math.max(0, Math.floor(Number(parsed.glowDrops) || 0));
+        if (parsed.glowCredits && typeof parsed.glowCredits === 'object') {
+          var gc = parsed.glowCredits;
+          state.glowCredits.pondRounds = Math.max(0, Math.floor(Number(gc.pondRounds) || 0));
+          state.glowCredits.potsBaked = Math.max(0, Math.min(10, Math.floor(Number(gc.potsBaked) || 0)));
+          if (gc.homes && typeof gc.homes === 'object') {
+            for (var vh = 0; vh < VISITOR_ORDER.length; vh++) {
+              state.glowCredits.homes[VISITOR_ORDER[vh]] = Boolean(gc.homes[VISITOR_ORDER[vh]]);
+            }
+          }
+          if (gc.potteryStars && typeof gc.potteryStars === 'object') {
+            var pk = Object.keys(gc.potteryStars);
+            for (var pi = 0; pi < pk.length; pi++) {
+              state.glowCredits.potteryStars[pk[pi]] = Math.max(0, Math.min(3, Math.floor(Number(gc.potteryStars[pk[pi]]) || 0)));
+            }
+          }
+          if (gc.skyStars && typeof gc.skyStars === 'object') {
+            var sk2 = Object.keys(gc.skyStars);
+            for (var si = 0; si < sk2.length; si++) {
+              state.glowCredits.skyStars[sk2[si]] = Math.max(0, Math.min(3, Math.floor(Number(gc.skyStars[sk2[si]]) || 0)));
+            }
+          }
+        }
+      } else {
+        // Count already-saved progress ONCE ONLY (never double-counted on later opens!)
+        var total = 0;
+        var pondCount = state.decorations.length;
+        total += pondCount;
+        state.glowCredits.pondRounds = pondCount;
+
+        for (var mv = 0; mv < VISITOR_ORDER.length; mv++) {
+          var vn = VISITOR_ORDER[mv];
+          if (state.homes[vn]) {
+            total += 2;
+            state.glowCredits.homes[vn] = true;
+          }
+        }
+
+        var bakedCount = Math.min(10, state.pots.length);
+        total += bakedCount;
+        state.glowCredits.potsBaked = bakedCount;
+
+        var psk = Object.keys(state.potteryStars);
+        for (var mp = 0; mp < psk.length; mp++) {
+          var pv = state.potteryStars[psk[mp]];
+          total += pv;
+          state.glowCredits.potteryStars[psk[mp]] = pv;
+        }
+
+        var ssk = Object.keys(state.skyStars);
+        for (var ms = 0; ms < ssk.length; ms++) {
+          var sv2 = state.skyStars[ssk[ms]];
+          total += sv2;
+          state.glowCredits.skyStars[ssk[ms]] = sv2;
+        }
+
+        state.glowDrops = total;
+        state.glowMigrated = true;
+        saveState(state);
+      }
+
       return state;
     } catch (e) {
       return defaultState();
@@ -199,6 +297,85 @@
     } catch (e) {
       // Ignore storage quota or private browsing errors gracefully
     }
+  }
+
+  function earnDrops(state, amount) {
+    var add = Math.max(0, Math.floor(Number(amount) || 0));
+    if (add <= 0) return { earned: 0, unlocked: [] };
+    var before = state.glowDrops || 0;
+    state.glowDrops = before + add;
+    var newly = [];
+    for (var i = 0; i < REWARD_MILESTONES.length; i++) {
+      var m = REWARD_MILESTONES[i];
+      if (before < m.drops && state.glowDrops >= m.drops) {
+        newly.push(m);
+      }
+    }
+    pendingFlight.drops += add;
+    for (var u = 0; u < newly.length; u++) {
+      if (pendingFlight.unlocked.indexOf(newly[u].id) === -1) {
+        pendingFlight.unlocked.push(newly[u].id);
+      }
+    }
+    return { earned: add, unlocked: newly };
+  }
+
+  function recordPondRound(state) {
+    if (!state.glowCredits) state.glowCredits = defaultState().glowCredits;
+    state.glowCredits.pondRounds = (state.glowCredits.pondRounds || 0) + 1;
+    var res = earnDrops(state, 1);
+    saveState(state);
+    return res;
+  }
+
+  function getMilestone(id) {
+    for (var i = 0; i < REWARD_MILESTONES.length; i++) {
+      if (REWARD_MILESTONES[i].id === id) return REWARD_MILESTONES[i];
+    }
+    return null;
+  }
+
+  function hasReward(state, id) {
+    var m = getMilestone(id);
+    return Boolean(m && state && (state.glowDrops || 0) >= m.drops);
+  }
+
+  function isRewardNew(state, id) {
+    return hasReward(state, id) && !(state.rewardsSeen && state.rewardsSeen[id]);
+  }
+
+  function markRewardSeen(state, id) {
+    if (!state || !hasReward(state, id)) return;
+    if (!state.rewardsSeen) state.rewardsSeen = {};
+    if (!state.rewardsSeen[id]) {
+      state.rewardsSeen[id] = true;
+      saveState(state);
+    }
+  }
+
+  function getTreeStage(drops) {
+    var d = Math.max(0, Number(drops) || 0);
+    if (d >= 45) return 5;
+    if (d >= 30) return 4;
+    if (d >= 20) return 3;
+    if (d >= 10) return 2;
+    if (d >= 5) return 1;
+    return 0;
+  }
+
+  function getNextMilestone(drops) {
+    var d = Math.max(0, Number(drops) || 0);
+    for (var i = 0; i < REWARD_MILESTONES.length; i++) {
+      if (d < REWARD_MILESTONES[i].drops) return REWARD_MILESTONES[i];
+    }
+    return null;
+  }
+
+  function takePendingFlight() {
+    var out = { drops: pendingFlight.drops, unlocked: pendingFlight.unlocked.slice() };
+    pendingFlight.drops = 0;
+    pendingFlight.unlocked = [];
+    return out;
   }
 
   function addDecoration(state) {
@@ -240,12 +417,24 @@
     if (state.pots.length > MAX_POTS) {
       state.pots = state.pots.slice(state.pots.length - MAX_POTS);
     }
+    if (!state.glowCredits) state.glowCredits = defaultState().glowCredits;
+    var dropGain = 0;
+    if ((state.glowCredits.potsBaked || 0) < 10) {
+      state.glowCredits.potsBaked = (state.glowCredits.potsBaked || 0) + 1;
+      dropGain += 1;
+    }
     if (clean.shapeId && clean.stars > 0) {
       var prev = state.potteryStars[clean.shapeId] || 0;
       if (clean.stars > prev) {
         state.potteryStars[clean.shapeId] = clean.stars;
       }
+      var prevCred = state.glowCredits.potteryStars[clean.shapeId] || 0;
+      if (clean.stars > prevCred) {
+        dropGain += (clean.stars - prevCred);
+        state.glowCredits.potteryStars[clean.shapeId] = clean.stars;
+      }
     }
+    if (dropGain > 0) earnDrops(state, dropGain);
     saveState(state);
     return clean;
   }
@@ -267,6 +456,11 @@
     if (!clean) return false;
     if (VISITOR_ORDER.indexOf(visitor) === -1) return false;
     state.homes[visitor] = clean;
+    if (!state.glowCredits) state.glowCredits = defaultState().glowCredits;
+    if (!state.glowCredits.homes[visitor]) {
+      state.glowCredits.homes[visitor] = true;
+      earnDrops(state, 2);
+    }
     saveState(state);
     return true;
   }
@@ -277,13 +471,21 @@
     var val = Math.max(0, Math.min(3, Math.floor(Number(stars) || 0)));
     if (val <= 0) return false;
     if (!state.skyStars || typeof state.skyStars !== 'object') state.skyStars = {};
+    if (!state.glowCredits) state.glowCredits = defaultState().glowCredits;
     var prev = state.skyStars[key] || 0;
+    var prevCred = state.glowCredits.skyStars[key] || 0;
+    var improved = false;
     if (val > prev) {
       state.skyStars[key] = val;
-      saveState(state);
-      return true;
+      improved = true;
     }
-    return false;
+    if (val > prevCred) {
+      earnDrops(state, val - prevCred);
+      state.glowCredits.skyStars[key] = val;
+      improved = true;
+    }
+    if (improved) saveState(state);
+    return improved;
   }
 
   function saveSkySlot(state, slotIndex, data) {
@@ -297,8 +499,11 @@
 
   function resetAll() {
     var fresh = defaultState();
+    fresh.glowMigrated = true;
     var current = loadState();
     fresh.muted = current.muted;
+    pendingFlight.drops = 0;
+    pendingFlight.unlocked = [];
     saveState(fresh);
     return fresh;
   }
@@ -308,15 +513,24 @@
     MAX_POTS: MAX_POTS,
     SKY_SLOTS: SKY_SLOTS,
     VISITOR_ORDER: VISITOR_ORDER,
+    REWARD_MILESTONES: REWARD_MILESTONES,
     load: loadState,
     save: saveState,
     addDecoration: addDecoration,
+    recordPondRound: recordPondRound,
     addPot: addPot,
     getNextVisitor: getNextVisitor,
     allHomesBuilt: allHomesBuilt,
     setHome: setHome,
     setSkyStars: setSkyStars,
     saveSkySlot: saveSkySlot,
+    hasReward: hasReward,
+    isRewardNew: isRewardNew,
+    markRewardSeen: markRewardSeen,
+    getMilestone: getMilestone,
+    getTreeStage: getTreeStage,
+    getNextMilestone: getNextMilestone,
+    takePendingFlight: takePendingFlight,
     resetAll: resetAll
   };
 })(window);

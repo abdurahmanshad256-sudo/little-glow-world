@@ -17,6 +17,7 @@
     { core: '#9bf5c4', mid: '#38b57d', deep: '#196646', swirl: '#eafff2' },
     { core: '#e3b5ff', mid: '#9e62e0', deep: '#4f2885', swirl: '#fbf2ff' }
   ];
+  var GOLDEN_THEME = { core: '#fff7a8', mid: '#f5b822', deep: '#9c6205', swirl: '#ffffff', gold: true };
 
   var WINDMILL_ANGLES = [-0.24, -0.68, Math.PI + 0.24, Math.PI + 0.68]; // right-up, steep right-up, left-up, steep left-up
   var TUNNEL_ANGLES = [0, -0.52, -1.05, -1.57, -2.09, -2.62, Math.PI, 0.52];
@@ -610,6 +611,7 @@
     dom.btnWinNext = document.getElementById('btn-sky-next-win');
     dom.hint = document.getElementById('sky-hint');
     dom.toast = document.getElementById('sky-toast');
+    dom.btnGold = document.getElementById('btn-sky-gold');
   }
 
   var skyToastTimer = null;
@@ -1428,12 +1430,13 @@
   }
 
   function drawMarble(m) {
-    var th = MARBLE_THEMES[m.theme % MARBLE_THEMES.length];
+    var useGold = Boolean(appState && global.GlowState.hasReward(appState, 'marble') && appState.skyUseGoldMarble);
+    var th = useGold ? GOLDEN_THEME : MARBLE_THEMES[m.theme % MARBLE_THEMES.length];
     // Soft glowing ribbon trail
     if (m.trail && m.trail.length > 1) {
       ctx.save();
       for (var t = 0; t < m.trail.length - 1; t++) {
-        var al = (t / m.trail.length) * 0.32;
+        var al = (t / m.trail.length) * (useGold ? 0.5 : 0.32);
         ctx.fillStyle = th.core;
         ctx.globalAlpha = al;
         ctx.beginPath();
@@ -1445,6 +1448,13 @@
 
     ctx.save();
     ctx.translate(m.x, m.y);
+    if (useGold) {
+      var gh = ctx.createRadialGradient(0, 0, MARBLE_R * 0.4, 0, 0, MARBLE_R * 2.15);
+      gh.addColorStop(0, 'rgba(255, 240, 130, 0.56)');
+      gh.addColorStop(1, 'rgba(255, 220, 80, 0)');
+      ctx.fillStyle = gh;
+      ctx.beginPath(); ctx.arc(0, 0, MARBLE_R * 2.15, 0, Math.PI * 2); ctx.fill();
+    }
     // Drop shadow
     ctx.fillStyle = 'rgba(20,38,65,0.22)';
     ctx.beginPath(); ctx.ellipse(2, MARBLE_R + 3, MARBLE_R * 0.9, 5, 0, 0, Math.PI * 2); ctx.fill();
@@ -1844,6 +1854,17 @@
       global.GlowAudio.playSoftPop();
       loadLevel(currentLevel + 1);
     });
+    if (dom.btnGold) {
+      dom.btnGold.addEventListener('click', function () {
+        if (!appState || !global.GlowState.hasReward(appState, 'marble')) return;
+        appState.skyUseGoldMarble = !appState.skyUseGoldMarble;
+        global.GlowState.markRewardSeen(appState, 'marble');
+        global.GlowState.save(appState);
+        global.GlowAudio.playGlowDropChime(appState.skyUseGoldMarble ? 2 : 1);
+        showSkyToast(appState.skyUseGoldMarble ? 'Golden marble on!' : 'Rainbow marbles on');
+        syncUI();
+      });
+    }
 
     window.addEventListener('resize', function () { if (active) { resizeCanvas(); } });
   }

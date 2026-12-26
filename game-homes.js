@@ -13,7 +13,7 @@
   var tabButtons = document.querySelectorAll('.part-tab');
 
   var LABELS = {
-    roof:  ['Acorn', 'Leaf', 'Berry'],
+    roof:  ['Acorn', 'Leaf', 'Berry', 'Rainbow'],
     walls: ['Wood', 'Pebble', 'Cream'],
     door:  ['Arch', 'Round', 'Petal'],
     deco:  ['Pebbles', 'Flowers', 'Lantern']
@@ -87,6 +87,7 @@
       var active = part === activePart;
       btn.classList.toggle('active', active);
       btn.classList.toggle('picked', draft[part] !== null);
+      btn.classList.toggle('has-new', part === 'roof' && Boolean(stateRef && global.GlowState.isRewardNew(stateRef, 'roof')));
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     }
 
@@ -104,12 +105,17 @@
 
   function renderChoices() {
     if (!choiceRow) return;
+    var hasRainbow = activePart === 'roof' && Boolean(stateRef && global.GlowState.hasReward(stateRef, 'roof'));
+    var count = hasRainbow ? 4 : 3;
+    choiceRow.classList.toggle('four-choices', hasRainbow);
     var html = '';
     var names = LABELS[activePart];
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < count; i++) {
       var selected = draft[activePart] === i;
+      var isNew = activePart === 'roof' && i === 3 && stateRef && global.GlowState.isRewardNew(stateRef, 'roof');
       html +=
-        '<button type="button" class="choice-card' + (selected ? ' selected' : '') + '" data-choice="' + i + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' +
+        '<button type="button" class="choice-card' + (selected ? ' selected' : '') + (isNew ? ' has-new-badge' : '') + '" data-choice="' + i + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' +
+          (isNew ? '<span class="new-badge">NEW</span>' : '') +
           global.GlowArt.partChoicePreviewSVG(activePart, i) +
           '<span>' + names[i] + '</span>' +
         '</button>';
@@ -126,6 +132,9 @@
     if (celebrating) return;
     var choice = Number(e.currentTarget.getAttribute('data-choice'));
     draft[activePart] = choice;
+    if (activePart === 'roof' && choice === 3 && stateRef) {
+      global.GlowState.markRewardSeen(stateRef, 'roof');
+    }
     global.GlowAudio.playWoodTap(0.25 + choice * 0.25);
     renderHouse(activePart);
     renderChoices();

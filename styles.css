@@ -1180,3 +1180,200 @@ body.time-night .sky-piece-btn { background: rgba(54, 78, 118, 0.55); border-col
 
 #sky-clear-modal { z-index: 105; }
 
+/* MAGIC TREE, GLOW DROPS & FIVE REWARDS */
+.tree-pill-btn {
+  padding: 4px 11px;
+  font-size: 0.74rem;
+  background: linear-gradient(135deg, rgba(255, 250, 214, 0.94), rgba(212, 255, 238, 0.94));
+  color: #214f41;
+  border-color: rgba(255, 232, 130, 0.85);
+}
+body.time-night .tree-pill-btn {
+  background: linear-gradient(135deg, rgba(46, 86, 88, 0.94), rgba(32, 58, 86, 0.94));
+  color: #fff2b2;
+  border-color: rgba(255, 224, 120, 0.72);
+}
+
+.magic-aura-pulse { animation: glowPulse 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.festival-float { animation: festivalRise 5.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes festivalRise { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-16px) rotate(3deg); } }
+
+.garden-festival-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 25%, rgba(255, 194, 88, 0.14) 0%, rgba(28, 18, 48, 0.42) 100%);
+  transition: opacity 0.4s ease;
+}
+
+.garden-drop-fx { position: fixed; inset: 0; z-index: 44; pointer-events: none; overflow: hidden; }
+.flying-glow-drop {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #ffe87a 45%, #7deeff 100%);
+  box-shadow: 0 0 16px #ffe678, 0 0 28px rgba(130, 240, 255, 0.7);
+  animation: flyDropToTree 0.85s cubic-bezier(0.22, 0.75, 0.35, 1) forwards;
+}
+@keyframes flyDropToTree {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  20% { opacity: 1; transform: translate(calc(var(--tx) * 0.18), calc(var(--ty) * 0.32 - 22px)) scale(1.2); }
+  85% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1.0); }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.2); }
+}
+
+.festival-btn { position: relative; color: #7a4b14; }
+.festival-btn.is-on {
+  background: linear-gradient(135deg, #ffe396, #f5a650);
+  border-color: #fff5c4;
+  box-shadow: 0 0 16px rgba(255, 190, 82, 0.72), var(--shadow-soft);
+}
+.festival-btn.has-new::after,
+.part-tab.has-new::after,
+.pot-tab.has-new::after,
+.sky-gold-btn.has-new::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff5d78;
+  border: 2px solid #fffdf9;
+}
+.part-tab, .pot-tab, .sky-gold-btn { position: relative; }
+
+.reward-pill-new {
+  position: fixed;
+  top: calc(52px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 32;
+  padding: 5px 15px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff4b8, #ffd666);
+  color: #54370e;
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(220, 155, 32, 0.36);
+  pointer-events: none;
+}
+
+/* 4-card roof row when Rainbow Roof is unlocked (fits neatly at 720x320!) */
+.choice-row.four-choices { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.choice-row.four-choices .choice-card { padding: 4px 2px; font-size: 0.68rem; }
+.choice-row.four-choices .choice-card svg { width: 34px; height: 30px; }
+.choice-card { position: relative; }
+.new-badge {
+  position: absolute;
+  top: -5px;
+  right: -3px;
+  background: #ff5d78;
+  color: #fff;
+  font-size: 0.56rem;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  letter-spacing: 0.3px;
+}
+
+/* Sparkly Galaxy Paint swatch (keeps exact 2-row height!) */
+.pot-colors.has-galaxy { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.swatch-galaxy {
+  position: relative;
+  background: radial-gradient(circle at 28% 32%, #fff8c8 0%, #c986ff 22%, #3a2370 62%, #19123b 100%) !important;
+  box-shadow: 0 2px 6px rgba(72, 36, 130, 0.36), inset 0 0 6px rgba(255, 240, 180, 0.45);
+}
+.swatch-new-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5d78;
+  border: 1.5px solid #fff;
+}
+
+/* Golden Marble chip beside top-center Sky bar */
+.sky-gold-btn {
+  border: 1.5px solid rgba(255, 232, 130, 0.8);
+  border-radius: 999px;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--surface-strong);
+  color: #7c5210;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+}
+.sky-gold-btn.active {
+  background: linear-gradient(135deg, #fff19c, #f2b42c);
+  color: #4f3105;
+  box-shadow: 0 0 12px rgba(250, 200, 70, 0.65);
+}
+
+/* Compact Magic Tree Progress Modal (tuned to fit whole card at 720x320!) */
+.tree-modal-card { max-width: 470px; padding: 14px 16px; border-radius: 24px; }
+.tree-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.tree-modal-head h2 { margin: 0; font-size: 1.12rem; }
+.tree-drops-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff4b8, #cbf8ff);
+  color: #214e44;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.tree-progress-wrap {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(120, 155, 145, 0.22);
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+.tree-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #74e0b8 0%, #ffe066 60%, #ffad80 100%);
+  transition: width 0.4s ease;
+}
+.tree-next-text { margin: 0 0 8px; font-size: 0.8rem; font-weight: 800; color: var(--text-main); }
+.tree-rewards-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 8px; }
+.tree-reward-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 7px 3px;
+  border-radius: 14px;
+  background: rgba(125, 160, 145, 0.14);
+  opacity: 0.6;
+}
+.tree-reward-tile.won {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(255, 245, 194, 0.82), rgba(212, 250, 232, 0.72));
+  border: 1.5px solid rgba(236, 185, 62, 0.65);
+}
+body.time-night .tree-reward-tile.won {
+  background: linear-gradient(180deg, rgba(72, 102, 88, 0.85), rgba(46, 74, 88, 0.85));
+}
+.tree-reward-icon { font-size: 1.25rem; line-height: 1.1; }
+.tree-reward-name { font-size: 0.62rem; font-weight: 800; line-height: 1.12; text-align: center; }
+.tree-reward-cost { font-size: 0.62rem; font-weight: 800; color: var(--accent-deep); }
+.tile-new-dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #ff5d78; }
+.tree-earn-hint { margin: 0 0 8px; font-size: 0.68rem; color: var(--text-soft); }
+.tree-close-btn { height: 36px; font-size: 0.86rem; }
+
+.reward-modal-card { max-width: 300px; padding: 16px 20px; }
+.reward-stars { font-size: 1.35rem; color: #f0a828; letter-spacing: 6px; margin-bottom: 4px; }
+
+

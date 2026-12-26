@@ -126,6 +126,7 @@
   }
 
   function hexToRgb(hex) {
+    if (hex === 'galaxy') return [68, 42, 126];
     var n = parseInt(hex.slice(1), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
@@ -173,17 +174,27 @@
 
   function buildColorSwatches() {
     if (!colorsEl) return;
+    var hasGalaxy = Boolean(stateRef && global.GlowState.hasReward(stateRef, 'galaxy'));
+    var galaxyNew = hasGalaxy && global.GlowState.isRewardNew(stateRef, 'galaxy');
+    colorsEl.classList.toggle('has-galaxy', hasGalaxy);
     var html = '';
     for (var i = 0; i < GLAZE_COLORS.length; i++) {
       var c = GLAZE_COLORS[i];
       html += '<button type="button" class="swatch-btn' + (c === selectedColor ? ' active' : '') + '" data-color="' + c + '" style="background:' + c + '" aria-label="Colour ' + (i + 1) + '"></button>';
+    }
+    if (hasGalaxy) {
+      html += '<button type="button" class="swatch-btn swatch-galaxy' + (selectedColor === 'galaxy' ? ' active' : '') + '" data-color="galaxy" aria-label="Galaxy paint">' + (galaxyNew ? '<span class="swatch-new-dot"></span>' : '') + '</button>';
     }
     colorsEl.innerHTML = html;
     var btns = colorsEl.querySelectorAll('.swatch-btn');
     for (var j = 0; j < btns.length; j++) {
       btns[j].addEventListener('click', function (e) {
         selectedColor = e.currentTarget.getAttribute('data-color');
-        global.GlowAudio.playWoodTap(0.55);
+        if (selectedColor === 'galaxy' && stateRef) {
+          global.GlowState.markRewardSeen(stateRef, 'galaxy');
+          buildColorSwatches();
+        }
+        global.GlowAudio.playWoodTap(selectedColor === 'galaxy' ? 0.85 : 0.55);
         syncControlUI();
       });
     }
@@ -200,7 +211,10 @@
     if (btnModeMatch) btnModeMatch.classList.toggle('active', mode === 'match');
     if (matchBar) matchBar.classList.toggle('hidden', mode !== 'match');
     if (tabShape) tabShape.classList.toggle('active', step === 'shape');
-    if (tabPaint) tabPaint.classList.toggle('active', step === 'paint');
+    if (tabPaint) {
+      tabPaint.classList.toggle('active', step === 'paint');
+      tabPaint.classList.toggle('has-new', Boolean(stateRef && global.GlowState.isRewardNew(stateRef, 'galaxy')));
+    }
     if (panelShape) panelShape.classList.toggle('hidden', step !== 'shape');
     if (panelPaint) panelPaint.classList.toggle('hidden', step !== 'paint');
     if (btnMatte) btnMatte.classList.toggle('active', finish === 'matte');
@@ -329,6 +343,9 @@
       var baseR = c0[0] + (c1[0] - c0[0]) * bfSmooth;
       var baseG = c0[1] + (c1[1] - c0[1]) * bfSmooth;
       var baseB = c0[2] + (c1[2] - c0[2]) * bfSmooth;
+      var g0 = bands[b0] === 'galaxy' ? 1 : 0;
+      var g1 = bands[b1] === 'galaxy' ? 1 : 0;
+      var galMix = g0 + (g1 - g0) * bfSmooth;
 
       // Subtle ambient occlusion near the wheel base
       var ao = 0.78 + 0.22 * Math.min(1, vClamped * 3.8);
@@ -361,6 +378,24 @@
         var u = ((angle / (Math.PI * 2)) % 1 + 1) % 1;
 
         var cr = baseR, cg = baseG, cb = baseB;
+
+        // Sparkly cosmic galaxy glaze (20 glow drops reward!)
+        if (galMix > 0.01) {
+          var swirl = Math.sin(u * Math.PI * 6 + vS * 11) * 0.5 + 0.5;
+          var swirl2 = Math.cos(u * Math.PI * 4 - vS * 8) * 0.5 + 0.5;
+          var gr = 32 + swirl * 124 + swirl2 * 36;
+          var gg = 22 + swirl2 * 76 + swirl * 18;
+          var gb = 88 + swirl * 102 + swirl2 * 56;
+          var starHash = Math.sin(Math.floor(u * 42) * 12.9898 + Math.floor(vS * 28) * 78.233) * 43758.5453;
+          var starFrac = starHash - Math.floor(starHash);
+          if (starFrac > 0.968) {
+            var tw = 0.65 + 0.35 * Math.sin(spinAngle * 4 + starFrac * 40);
+            gr = 255 * tw; gg = 248 * tw; gb = 220 * tw;
+          }
+          cr = cr + (gr - cr) * galMix;
+          cg = cg + (gg - cg) * galMix;
+          cb = cb + (gb - cb) * galMix;
+        }
 
         // Cleanly wrapped 3D ceramic patterns (smoothly anti-aliased!)
         if (pattern === 'stripes') {
@@ -681,7 +716,7 @@
     if (kilnEl) kilnEl.classList.add('hidden');
     if (doneCard) doneCard.classList.add('hidden');
     if (hintEl && !hintHidden) hintEl.classList.remove('fade-out');
-    step = 'shape'; syncControlUI(); resize();
+    step = 'shape'; buildColorSwatches(); syncControlUI(); resize();
     if (rafId) cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(loop);
   }

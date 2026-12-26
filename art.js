@@ -10,6 +10,7 @@
   var POTTERY_POS  = { x: 1126, y: 392 };
   var SHELF_POS    = { x: 1126, y: 556 };
   var BALLOON_POS  = { x: 966,  y: 446 };
+  var MAGIC_TREE_POS = { x: 598, y: 306 };
 
   // 20 cozy decoration slots framing the village, pond, stream, bridge, and pottery yard
   var DECORATION_SLOTS = [
@@ -92,6 +93,9 @@
         '<radialGradient id="hr-acorn" cx="38%" cy="28%" r="72%"><stop offset="0%" stop-color="#cf925d"/><stop offset="55%" stop-color="#a66b3c"/><stop offset="100%" stop-color="#6e4223"/></radialGradient>' +
         '<radialGradient id="hr-leaf" cx="36%" cy="24%" r="74%"><stop offset="0%" stop-color="#a6e380"/><stop offset="52%" stop-color="#63b566"/><stop offset="100%" stop-color="#387743"/></radialGradient>' +
         '<radialGradient id="hr-berry" cx="35%" cy="26%" r="72%"><stop offset="0%" stop-color="#f79f95"/><stop offset="52%" stop-color="#de6d67"/><stop offset="100%" stop-color="#9e3e3d"/></radialGradient>' +
+        '<linearGradient id="hr-rainbow" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#ff8599"/><stop offset="22%" stop-color="#ffbe66"/><stop offset="44%" stop-color="#fff078"/><stop offset="65%" stop-color="#7be8b0"/><stop offset="84%" stop-color="#72ccf7"/><stop offset="100%" stop-color="#c39eff"/></linearGradient>' +
+        '<radialGradient id="gw-magic-aura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff4b8" stop-opacity="0.72"/><stop offset="45%" stop-color="#9df2ff" stop-opacity="0.28"/><stop offset="100%" stop-color="#9df2ff" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="gw-magic-leaf" cx="38%" cy="28%" r="72%"><stop offset="0%" stop-color="#d8fff0"/><stop offset="45%" stop-color="#7de3b5"/><stop offset="100%" stop-color="#389882"/></radialGradient>' +
         '<linearGradient id="hw-wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#b98354"/><stop offset="28%" stop-color="#e3b17e"/><stop offset="76%" stop-color="#cf9864"/><stop offset="100%" stop-color="#9e6d43"/></linearGradient>' +
         '<linearGradient id="hw-stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e4e9e2"/><stop offset="100%" stop-color="#b4beb4"/></linearGradient>' +
         '<linearGradient id="hw-cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff9eb"/><stop offset="70%" stop-color="#f3e5c7"/><stop offset="100%" stop-color="#dec8a0"/></linearGradient>' +
@@ -108,6 +112,7 @@
         '<radialGradient id="' + p + 'hr-acorn" cx="38%" cy="28%" r="72%"><stop offset="0%" stop-color="#cf925d"/><stop offset="55%" stop-color="#a66b3c"/><stop offset="100%" stop-color="#6e4223"/></radialGradient>' +
         '<radialGradient id="' + p + 'hr-leaf" cx="36%" cy="24%" r="74%"><stop offset="0%" stop-color="#a6e380"/><stop offset="52%" stop-color="#63b566"/><stop offset="100%" stop-color="#387743"/></radialGradient>' +
         '<radialGradient id="' + p + 'hr-berry" cx="35%" cy="26%" r="72%"><stop offset="0%" stop-color="#f79f95"/><stop offset="52%" stop-color="#de6d67"/><stop offset="100%" stop-color="#9e3e3d"/></radialGradient>' +
+        '<linearGradient id="' + p + 'hr-rainbow" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#ff8599"/><stop offset="22%" stop-color="#ffbe66"/><stop offset="44%" stop-color="#fff078"/><stop offset="65%" stop-color="#7be8b0"/><stop offset="84%" stop-color="#72ccf7"/><stop offset="100%" stop-color="#c39eff"/></linearGradient>' +
         '<linearGradient id="' + p + 'hw-wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#b98354"/><stop offset="28%" stop-color="#e3b17e"/><stop offset="76%" stop-color="#cf9864"/><stop offset="100%" stop-color="#9e6d43"/></linearGradient>' +
         '<linearGradient id="' + p + 'hw-stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e4e9e2"/><stop offset="100%" stop-color="#b4beb4"/></linearGradient>' +
         '<linearGradient id="' + p + 'hw-cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff9eb"/><stop offset="70%" stop-color="#f3e5c7"/><stop offset="100%" stop-color="#dec8a0"/></linearGradient>' +
@@ -331,6 +336,93 @@
     );
   }
 
+  // Beautiful glowing Magic Tree that grows bigger & brighter at each reward milestone (0..5)
+  function magicTreeSVG(x, y, state, isNight) {
+    var drops = (state && state.glowDrops) || 0;
+    var stage = global.GlowState.getTreeStage(drops);
+    var sc = [0.76, 0.84, 0.92, 1.00, 1.08, 1.16][stage] || 0.76;
+    var auraR = [44, 56, 68, 82, 96, 114][stage] || 44;
+    var auraOp = (isNight ? [0.55, 0.68, 0.80, 0.90, 0.96, 1.0] : [0.28, 0.40, 0.52, 0.65, 0.78, 0.92])[stage] || 0.3;
+
+    var ornaments = '';
+    if (stage >= 1) {
+      // Stage 1 (5 drops): First golden glowing dewdrops
+      ornaments +=
+        '<circle cx="-18" cy="-8" r="4.2" fill="#ffe878"/>' +
+        '<circle cx="16" cy="-12" r="4.0" fill="#ffe878"/>';
+    }
+    if (stage >= 2) {
+      // Stage 2 (10 drops): Rainbow blossoms
+      ornaments +=
+        '<circle cx="-24" cy="-22" r="5" fill="#ffa3b8"/>' +
+        '<circle cx="-4" cy="-34" r="5.5" fill="#fff094"/>' +
+        '<circle cx="20" cy="-26" r="5" fill="#92e6ff"/>' +
+        '<circle cx="4" cy="-14" r="4.5" fill="#c79eff"/>';
+    }
+    if (stage >= 3) {
+      // Stage 3 (20 drops): Starry galaxy sparkles around crown
+      ornaments +=
+        '<circle class="twinkle" cx="-36" cy="-28" r="3" fill="#fff7cc"/>' +
+        '<circle class="twinkle" style="animation-delay:0.8s" cx="34" cy="-34" r="3.2" fill="#b8e8ff"/>' +
+        '<circle class="twinkle" style="animation-delay:1.5s" cx="0" cy="-48" r="3.4" fill="#ffe0ff"/>';
+    }
+    if (stage >= 4) {
+      // Stage 4 (30 drops): Radiant orbiting golden fireflies
+      ornaments +=
+        '<circle class="firefly" cx="-44" cy="-8" r="4" fill="#ffe680"/>' +
+        '<circle class="firefly" style="animation-delay:1.3s" cx="42" cy="-14" r="4" fill="#ffe680"/>' +
+        '<circle class="firefly" style="animation-delay:2.2s" cx="-22" cy="-50" r="3.6" fill="#fff5b8"/>';
+    }
+    if (stage >= 5) {
+      // Stage 5 (45 drops): Hanging glowing festival lantern charms!
+      ornaments +=
+        '<g class="lantern-swing"><line x1="-26" y1="-2" x2="-26" y2="8" stroke="#855a30" stroke-width="1.6"/><rect x="-31" y="8" width="10" height="12" rx="4.5" fill="#ffcf6e" stroke="#8f4c24" stroke-width="1.4"/></g>' +
+        '<g class="lantern-swing" style="animation-delay:1.2s"><line x1="28" y1="-4" x2="28" y2="6" stroke="#855a30" stroke-width="1.6"/><rect x="23" y="6" width="10" height="12" rx="4.5" fill="#ffaa80" stroke="#8f4c24" stroke-width="1.4"/></g>';
+    }
+
+    var trunkStroke = stage >= 4 ? '#f5cf7a' : '#5e3d28';
+    return (
+      '<g id="magic-tree-node" class="garden-tap-obj" data-tap="magictree" transform="translate(' + x + ' ' + y + ')" style="cursor:pointer;">' +
+        '<ellipse cx="0" cy="40" rx="' + (38 * sc).toFixed(1) + '" ry="12" fill="url(#gw-shadow)"/>' +
+        '<circle class="magic-aura-pulse" cx="0" cy="-14" r="' + auraR + '" fill="url(#gw-magic-aura)" opacity="' + auraOp + '"/>' +
+        '<g class="tap-bounce-target" transform="translate(0 38) scale(' + sc.toFixed(3) + ') translate(0 -38)">' +
+          // Graceful curved ivory-brown trunk
+          '<path d="M-11 40 Q-8 14 -6 -6 L6 -6 Q8 14 11 40 Q0 44 -11 40 Z" fill="url(#gw-bark)" stroke="' + trunkStroke + '" stroke-width="1.6"/>' +
+          // Little glowing heart hollow inside trunk
+          '<ellipse cx="0" cy="18" rx="4.5" ry="6" fill="#fff2b0" opacity="' + (0.45 + stage * 0.1).toFixed(2) + '"/>' +
+          // Lush layered magical crown
+          '<circle cx="-22" cy="-6" r="24" fill="url(#gw-magic-leaf)"/>' +
+          '<circle cx="22" cy="-6" r="23" fill="url(#gw-magic-leaf)"/>' +
+          '<circle cx="0" cy="-24" r="31" fill="url(#gw-magic-leaf)"/>' +
+          '<ellipse cx="-10" cy="-35" rx="16" ry="9" fill="#f0fffa" opacity="0.42" transform="rotate(-18 -10 -35)"/>' +
+          ornaments +
+        '</g>' +
+      '</g>'
+    );
+  }
+
+  function festivalLanternsSVG() {
+    var coords = [
+      [180, 180, 0.9, '0s', '#ffd070'], [360, 120, 0.72, '1.4s', '#ffaa80'],
+      [510, 165, 0.85, '0.7s', '#ffe28c'], [690, 110, 1.0, '2.1s', '#ffbf7a'],
+      [840, 150, 0.78, '1.1s', '#ffd878'], [1020, 125, 0.92, '0.4s', '#ffa888'],
+      [1180, 175, 0.8, '1.9s', '#ffe696'], [1340, 130, 0.74, '2.7s', '#ffc875']
+    ];
+    var out = '<g class="festival-lantern-layer" opacity="0.96">';
+    for (var i = 0; i < coords.length; i++) {
+      var c = coords[i];
+      out +=
+        '<g transform="translate(' + c[0] + ' ' + c[1] + ') scale(' + c[2] + ')">' +
+          '<g class="festival-float" style="animation-delay:' + c[3] + '">' +
+            '<circle cx="0" cy="0" r="30" fill="url(#gw-glow-amber)" opacity="0.72"/>' +
+            '<rect x="-10" y="-14" width="20" height="24" rx="8" fill="' + c[4] + '" stroke="#9e572b" stroke-width="1.6"/>' +
+            '<rect x="-5" y="-6" width="10" height="10" rx="5" fill="#fffbe0" opacity="0.92"/>' +
+          '</g>' +
+        '</g>';
+    }
+    return out + '</g>';
+  }
+
   function miniPotSVG(pot) {
     if (!pot || !Array.isArray(pot.radii)) return '';
     var ptsL = [], ptsR = [], h = (pot.height || 1.0) * 24;
@@ -339,11 +431,15 @@
       ptsL.push((-x).toFixed(1) + ',' + y.toFixed(1));
       ptsR.unshift(x.toFixed(1) + ',' + y.toFixed(1));
     }
-    var mainCol = (pot.bands && pot.bands[5]) ? pot.bands[5] : '#c97e54';
-    var topCol = (pot.bands && pot.bands[11]) ? pot.bands[11] : mainCol;
-    var shine = pot.finish === 'glossy'
+    var hasGalaxy = Array.isArray(pot.bands) && pot.bands.indexOf('galaxy') >= 0;
+    var mainCol = (pot.bands && pot.bands[5] && pot.bands[5] !== 'galaxy') ? pot.bands[5] : (hasGalaxy ? '#46337a' : '#c97e54');
+    var topCol = (pot.bands && pot.bands[11] && pot.bands[11] !== 'galaxy') ? pot.bands[11] : (hasGalaxy ? '#6d4fa8' : mainCol);
+    var stars = hasGalaxy
+      ? '<circle cx="-3" cy="' + (-h * 0.4).toFixed(1) + '" r="1.2" fill="#fff5b8"/><circle cx="3" cy="' + (-h * 0.65).toFixed(1) + '" r="1" fill="#c8f0ff"/>'
+      : '';
+    var shine = (pot.finish === 'glossy' || hasGalaxy)
       ? '<path d="M-3,' + (-h * 0.78).toFixed(1) + ' Q-4,' + (-h * 0.45).toFixed(1) + ' -2,' + (-h * 0.22).toFixed(1) + '" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.72"/>' : '';
-    return '<g><polygon points="' + ptsL.concat(ptsR).join(' ') + '" fill="' + mainCol + '" stroke="rgba(55,34,20,0.4)" stroke-width="1.1"/><ellipse cx="0" cy="' + (-h).toFixed(1) + '" rx="' + (pot.radii[13] * 11).toFixed(1) + '" ry="2.2" fill="' + topCol + '"/>' + shine + '</g>';
+    return '<g><polygon points="' + ptsL.concat(ptsR).join(' ') + '" fill="' + mainCol + '" stroke="rgba(55,34,20,0.4)" stroke-width="1.1"/><ellipse cx="0" cy="' + (-h).toFixed(1) + '" rx="' + (pot.radii[13] * 11).toFixed(1) + '" ry="2.2" fill="' + topCol + '"/>' + stars + shine + '</g>';
   }
 
   function potShelfSVG(pots) {
@@ -379,6 +475,7 @@
     if (part === 'roof') {
       if (index === 0) return '<g><path d="M-9 10 Q-2 -20 11 -22" stroke="#684329" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M-90 9 C-86 -72 86 -72 90 9 Q0 30 -90 9 Z" fill="url(#' + pf + 'hr-acorn)" stroke="#5f3b21" stroke-width="2.8"/><path d="M-64 -10 Q-48 8 -34 -12 M-22 -24 Q0 0 22 -24 M34 -12 Q48 8 64 -10" stroke="#5f3b21" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.5"/></g>';
       if (index === 1) return '<g><path d="M-96 13 C-88 -58 0 -80 30 -72 C78 -60 98 -12 96 17 Q0 28 -96 13 Z" fill="url(#' + pf + 'hr-leaf)" stroke="#33683b" stroke-width="2.8"/><path d="M-80 8 Q-4 -42 78 -4" fill="none" stroke="#c7f5ab" stroke-width="4.5" stroke-linecap="round" opacity="0.82"/></g>';
+      if (index === 3) return '<g><path d="M-94 12 C-90 -72 90 -72 94 12 Q0 28 -94 12 Z" fill="url(#' + pf + 'hr-rainbow)" stroke="#7c508a" stroke-width="2.8"/><path d="M-76 6 C-70 -44 70 -44 76 6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="5" stroke-linecap="round"/><circle cx="-38" cy="-22" r="4.5" fill="#fffef0"/><circle cx="8" cy="-36" r="5" fill="#fffef0"/><circle cx="48" cy="-16" r="4" fill="#fffef0"/></g>';
       return '<g><path d="M-92 12 C-90 -70 90 -70 92 12 Q0 26 -92 12 Z" fill="url(#' + pf + 'hr-berry)" stroke="#883333" stroke-width="2.8"/><circle cx="-46" cy="-16" r="10.5" fill="#fff7ec"/><circle cx="12" cy="-34" r="12.5" fill="#fff7ec"/><circle cx="54" cy="-12" r="9.5" fill="#fff7ec"/></g>';
     }
     if (part === 'walls') {
@@ -497,8 +594,8 @@
           '</g>' +
           // Cozy village picket fence
           '<g transform="translate(152 356)" opacity="0.92"><rect x="0" y="-14" width="7" height="22" rx="3" fill="url(#gw-bark)"/><rect x="24" y="-16" width="7" height="24" rx="3" fill="url(#gw-bark)"/><rect x="48" y="-13" width="7" height="21" rx="3" fill="url(#gw-bark)"/><rect x="-4" y="-10" width="64" height="4.5" rx="2" fill="#b9865b"/><rect x="-4" y="-2" width="64" height="4.5" rx="2" fill="#a8754b"/></g>' +
-          // Framing trees (uniformly scaled!)
-          treeSVG(110, 294, 0.94, false) + treeSVG(576, 286, 0.92, true) + treeSVG(894, 288, 0.92, false) + treeSVG(1338, 292, 1.02, true) +
+          // Framing trees (uniformly scaled — left tree shifted so Magic Tree has center stage!)
+          treeSVG(110, 294, 0.94, false) + treeSVG(440, 266, 0.88, true) + treeSVG(894, 288, 0.92, false) + treeSVG(1338, 292, 1.02, true) +
           treeSVG(100, 526, 0.88, true) + treeSVG(1366, 560, 0.94, false) +
           // CENTER: Pond
           '<g transform="translate(' + POND_POS.x + ' ' + POND_POS.y + ')">' +
@@ -510,6 +607,8 @@
             '<g transform="translate(48 -10)"><g class="bob-gentle" style="animation-delay:1.2s"><ellipse cx="0" cy="0" rx="15" ry="8.5" fill="#68bf71"/><circle cx="1" cy="-4" r="5.5" fill="#f79ec0"/><circle cx="1" cy="-5" r="2.6" fill="#ffe17d"/></g></g>' +
             '<g transform="translate(-4 22)"><ellipse cx="0" cy="0" rx="10" ry="4.5" fill="#f9a45c"/><circle cx="6.5" cy="0" r="1.4" fill="#4f2d18"/></g>' +
           '</g>' +
+          // Glowing Magic Tree connecting all 4 games!
+          magicTreeSVG(MAGIC_TREE_POS.x, MAGIC_TREE_POS.y, state, isNight) +
           // Homes, plot, pottery hut & shelf
           homesHTML + plotHTML + potteryHutSVG(isNight) + potShelfSVG(state.pots) +
           // Hot-air balloon entrance to Sky Marble Path!
@@ -524,12 +623,15 @@
           decosHTML +
           beeSVG(642, 492, '0s') + beeSVG(1002, 496, '1.6s') +
           butterflySVG(598, 378, '#ffd4e5', '0.4s') + butterflySVG(854, 412, '#ffe999', '2.1s') +
+          // Floating Night Lantern Festival sky lanterns (unlocked at 45 drops!)
+          (state.festivalOn && global.GlowState.hasReward(state, 'festival') ? festivalLanternsSVG() : '') +
         '</svg>' +
 
         '<button id="hotspot-pond" class="world-pill-btn" style="left:' + (POND_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((POND_POS.y + 66) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Pond Ripples"><span>Pond</span></button>' +
         '<button id="hotspot-homes" class="world-pill-btn" style="left:' + (PLOT_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((PLOT_POS.y + 38) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Visitor Homes"><span id="homes-pill-label">' + (global.GlowState.allHomesBuilt(state) ? 'Homes' : 'Build home') + '</span></button>' +
         '<button id="hotspot-pottery" class="world-pill-btn" style="left:' + (POTTERY_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((POTTERY_POS.y + 68) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Magic Pottery Wheel"><span>Pottery</span></button>' +
         '<button id="hotspot-sky" class="world-pill-btn" style="left:' + (BALLOON_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((BALLOON_POS.y + 42) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Sky Marble Path"><span>Sky Path</span></button>' +
+        '<button id="hotspot-tree" class="world-pill-btn tree-pill-btn" style="left:' + (MAGIC_TREE_POS.x / WORLD_W * 100).toFixed(2) + '%;top:' + ((MAGIC_TREE_POS.y + 34) / WORLD_H * 100).toFixed(2) + '%;" type="button" aria-label="Open Magic Tree"><span>✦ ' + ((state && state.glowDrops) || 0) + '</span></button>' +
 
         '<div id="garden-fx" class="garden-fx" aria-hidden="true"></div>' +
       '</div>';
@@ -578,6 +680,7 @@
     POTTERY_POS: POTTERY_POS,
     SHELF_POS: SHELF_POS,
     BALLOON_POS: BALLOON_POS,
+    MAGIC_TREE_POS: MAGIC_TREE_POS,
     DECORATION_SLOTS: DECORATION_SLOTS,
     decorationSVG: decorationSVG,
     visitorSVG: visitorSVG,
