@@ -4,7 +4,9 @@
 
   var STORAGE_KEY = 'little-glow-world-save-v1';
   var MAX_DECORATIONS = 20;
+  var MAX_POTS = 12;
   var VISITOR_ORDER = ['snail', 'ladybird', 'hedgehog'];
+  var VALID_PATTERNS = ['none', 'stripes', 'dots', 'waves', 'zig'];
 
   function defaultState() {
     return {
@@ -14,7 +16,9 @@
         snail: null,
         ladybird: null,
         hedgehog: null
-      }
+      },
+      pots: [],        // newest 12 finished pots for the garden shelf
+      potteryStars: {} // { shapeId: 1|2|3 }
     };
   }
 
@@ -29,6 +33,42 @@
       out[k] = v;
     }
     return out;
+  }
+
+  function sanitizePot(pot) {
+    if (!pot || typeof pot !== 'object') return null;
+    if (!Array.isArray(pot.radii) || pot.radii.length !== 14) return null;
+    var radii = [];
+    for (var i = 0; i < 14; i++) {
+      var r = Number(pot.radii[i]);
+      if (!isFinite(r)) return null;
+      radii.push(Math.max(0.24, Math.min(0.95, r)));
+    }
+    var height = Number(pot.height);
+    if (!isFinite(height)) height = 1.0;
+    height = Math.max(0.62, Math.min(1.32, height));
+
+    var bands = [];
+    for (var b = 0; b < 14; b++) {
+      var col = (Array.isArray(pot.bands) && typeof pot.bands[b] === 'string' && /^#[0-9a-fA-F]{6}$/.test(pot.bands[b]))
+        ? pot.bands[b]
+        : '#c87d55';
+      bands.push(col);
+    }
+    var pattern = VALID_PATTERNS.indexOf(pot.pattern) >= 0 ? pot.pattern : 'none';
+    var finish = pot.finish === 'glossy' ? 'glossy' : 'matte';
+    var shapeId = (typeof pot.shapeId === 'string' && pot.shapeId.length < 24) ? pot.shapeId : null;
+    var stars = (typeof pot.stars === 'number' && pot.stars >= 1 && pot.stars <= 3) ? Math.floor(pot.stars) : 0;
+
+    return {
+      radii: radii,
+      height: height,
+      bands: bands,
+      pattern: pattern,
+      finish: finish,
+      shapeId: shapeId,
+      stars: stars
+    };
   }
 
   function loadState() {
@@ -69,6 +109,26 @@
           state.homes[name] = sanitizeHome(parsed.homes[name]);
         }
       }
+
+      if (Array.isArray(parsed.pots)) {
+        var cleanPots = [];
+        for (var p = 0; p < parsed.pots.length; p++) {
+          var cp = sanitizePot(parsed.pots[p]);
+          if (cp) cleanPots.push(cp);
+        }
+        state.pots = cleanPots.slice(-MAX_POTS);
+      }
+
+      if (parsed.potteryStars && typeof parsed.potteryStars === 'object') {
+        var keys = Object.keys(parsed.potteryStars);
+        for (var k = 0; k < keys.length; k++) {
+          var sv = parsed.potteryStars[keys[k]];
+          if (typeof sv === 'number' && sv >= 1 && sv <= 3) {
+            state.potteryStars[keys[k]] = Math.floor(sv);
+          }
+        }
+      }
+
       return state;
     } catch (e) {
       return defaultState();
@@ -98,7 +158,6 @@
     if (freeSlots.length === 0) return null;
 
     var types = ['flower', 'mushroom', 'lantern'];
-    // Gentle balance so the garden gets a lovely mix of all three
     var counts = { flower: 0, mushroom: 0, lantern: 0 };
     for (var j = 0; j < state.decorations.length; j++) {
       counts[state.decorations[j].type]++;
@@ -113,6 +172,24 @@
     state.decorations.push(item);
     saveState(state);
     return item;
+  }
+
+  function addPot(state, pot) {
+    var clean = sanitizePot(pot);
+    if (!clean) return null;
+    if (!Array.isArray(state.pots)) state.pots = [];
+    state.pots.push(clean);
+    if (state.pots.length > MAX_POTS) {
+      state.pots = state.pots.slice(state.pots.length - MAX_POTS);
+    }
+    if (clean.shapeId && clean.stars > 0) {
+      var prev = state.potteryStars[clean.shapeId] || 0;
+      if (clean.stars > prev) {
+        state.potteryStars[clean.shapeId] = clean.stars;
+      }
+    }
+    saveState(state);
+    return clean;
   }
 
   function getNextVisitor(state) {
@@ -138,7 +215,6 @@
 
   function resetAll() {
     var fresh = defaultState();
-    // Preserve mute choice so resetting the garden doesn't surprise the user with sound
     var current = loadState();
     fresh.muted = current.muted;
     saveState(fresh);
@@ -147,10 +223,12 @@
 
   global.GlowState = {
     MAX_DECORATIONS: MAX_DECORATIONS,
+    MAX_POTS: MAX_POTS,
     VISITOR_ORDER: VISITOR_ORDER,
     load: loadState,
     save: saveState,
     addDecoration: addDecoration,
+    addPot: addPot,
     getNextVisitor: getNextVisitor,
     allHomesBuilt: allHomesBuilt,
     setHome: setHome,

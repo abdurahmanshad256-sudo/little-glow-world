@@ -1,4 +1,4 @@
-/* Main controller for Little Glow World — instant first open, 3-screen parallax gliding, interactive taps & sound moods */
+/* Main controller for Little Glow World — landscape fullscreen, 2D draggable garden, Pond, Homes & Magic Pottery Wheel */
 (function () {
   'use strict';
 
@@ -11,12 +11,14 @@
   var screenGarden = document.getElementById('screen-garden');
   var screenPond = document.getElementById('screen-pond');
   var screenHomes = document.getElementById('screen-homes');
+  var screenPottery = document.getElementById('screen-pottery');
 
   var gardenScene = document.getElementById('garden-scene');
   var dragHint = document.getElementById('garden-drag-hint');
   var gardenToast = document.getElementById('garden-toast');
 
   var btnSettings = document.getElementById('btn-settings');
+  var btnCenter = document.getElementById('btn-center');
   var btnBack = document.getElementById('btn-back');
   var btnMute = document.getElementById('btn-mute');
   var iconSoundOn = document.getElementById('icon-sound-on');
@@ -32,23 +34,19 @@
 
   var metaTheme = document.getElementById('meta-theme-color');
 
-  // 3-screen parallax camera state
-  var camX = 0;
-  var maxCamX = 0;
-  var worldWidth = 1080;
-  var viewW = 390;
-  var viewH = 844;
+  // 2D camera state (~2 screens wide x 1.5 screens tall)
+  var camX = 0, camY = 0;
+  var maxCamX = 0, maxCamY = 0;
+  var worldW = 1600, worldH = 600;
+  var viewW = 844, viewH = 390;
   var cameraInitialized = false;
   var hintDismissed = false;
 
-  var dragging = false;
-  var didDrag = false;
-  var dragPointerId = null;
-  var dragStartX = 0;
-  var dragStartCamX = 0;
-  var lastPointerX = 0;
-  var lastPointerTime = 0;
-  var velocityX = 0;
+  var dragging = false, didDrag = false, dragPointerId = null;
+  var dragStartX = 0, dragStartY = 0;
+  var dragStartCamX = 0, dragStartCamY = 0;
+  var lastPX = 0, lastPY = 0, lastPT = 0;
+  var vx = 0, vy = 0;
   var glideRaf = null;
   var layerNodes = [];
 
@@ -61,208 +59,170 @@
     var nextNight = detectNight();
     var changed = nextNight !== isNight;
     isNight = nextNight;
-
     document.body.classList.toggle('time-night', isNight);
     document.body.classList.toggle('time-day', !isNight);
-    if (metaTheme) {
-      metaTheme.setAttribute('content', isNight ? '#172643' : '#76c4ec');
-    }
+    if (metaTheme) metaTheme.setAttribute('content', isNight ? '#172643' : '#76c4ec');
     window.GlowAudio.setNightMode(isNight);
 
-    // ALWAYS render garden on first open regardless of day/night!
-    if (!hasRenderedGarden || changed) {
-      renderGarden();
-    }
-    if (currentScreen === 'pond' && window.GlowPond) {
-      window.GlowPond.setNight(isNight);
-    }
-    if (currentScreen === 'homes' && window.GlowHomes) {
-      window.GlowHomes.setNight(isNight);
-    }
+    if (!hasRenderedGarden || changed) renderGarden();
+    if (currentScreen === 'pond' && window.GlowPond) window.GlowPond.setNight(isNight);
+    if (currentScreen === 'homes' && window.GlowHomes) window.GlowHomes.setNight(isNight);
+    if (currentScreen === 'pottery' && window.GlowPottery) window.GlowPottery.setNight(isNight);
   }
 
-  function layoutParallaxWorld() {
+  function layoutGardenWorld() {
     if (!gardenScene) return;
     var rect = gardenScene.getBoundingClientRect();
     viewW = Math.max(240, rect.width || window.innerWidth);
-    viewH = Math.max(220, rect.height || window.innerHeight);
+    viewH = Math.max(200, rect.height || window.innerHeight);
 
-    var isLandscape = viewW > viewH * 1.1;
-    var worldSvg = gardenScene.querySelector('.garden-world-svg');
-    var pondBtn = document.getElementById('hotspot-pond');
-    var homesBtn = document.getElementById('hotspot-homes');
+    // ~2 screens wide x 1.5 screens tall, lush in every direction with zero empty edges!
+    worldW = Math.round(viewW * 2.0);
+    worldH = Math.round(viewH * 1.5);
 
-    // Exact viewBox framing:
-    // Portrait (~3 screens wide to drag left & right)
-    // Landscape (panoramic full garden — zero vertical clipping of sky, roofs, trees, pond, or plot!)
-    var vbY = isLandscape ? 215 : 0;
-    var vbH = isLandscape ? 510 : window.GlowArt.WORLD_H;
-    var vbW = window.GlowArt.WORLD_W;
-
-    if (worldSvg) {
-      worldSvg.setAttribute('viewBox', '0 ' + vbY + ' ' + vbW + ' ' + vbH);
-      worldSvg.setAttribute('preserveAspectRatio', isLandscape ? 'xMidYMid meet' : 'xMidYMax slice');
-    }
-
-    var naturalW = Math.round(viewH * (vbW / vbH));
-    if (isLandscape) {
-      worldWidth = Math.max(viewW, naturalW);
-    } else {
-      worldWidth = Math.max(naturalW, Math.round(viewW * 2.85));
-    }
-
-    // Keep Pond and Build home buttons pixel-glued right beneath their artwork in EVERY orientation!
-    if (pondBtn) {
-      pondBtn.style.left = ((window.GlowArt.POND_POS.x / vbW) * 100).toFixed(2) + '%';
-      pondBtn.style.top = (((window.GlowArt.POND_POS.y + 62 - vbY) / vbH) * 100).toFixed(2) + '%';
-    }
-    if (homesBtn) {
-      homesBtn.style.left = ((window.GlowArt.PLOT_POS.x / vbW) * 100).toFixed(2) + '%';
-      homesBtn.style.top = (((window.GlowArt.PLOT_POS.y + 34 - vbY) / vbH) * 100).toFixed(2) + '%';
-    }
-
-    var oldRatio = maxCamX > 0 ? camX / maxCamX : 0.5;
-    maxCamX = Math.max(0, worldWidth - viewW);
-
-    if (dragHint) {
-      dragHint.classList.toggle('hidden', maxCamX < 20);
-    }
+    var oldRX = maxCamX > 0 ? camX / maxCamX : 0.5;
+    var oldRY = maxCamY > 0 ? camY / maxCamY : 0.52;
+    maxCamX = Math.max(0, worldW - viewW);
+    maxCamY = Math.max(0, worldH - viewH);
 
     layerNodes = gardenScene.querySelectorAll('.garden-layer');
     for (var i = 0; i < layerNodes.length; i++) {
       var node = layerNodes[i];
       var p = parseFloat(node.getAttribute('data-parallax')) || 1;
-      if (node.classList.contains('layer-world')) {
-        node.style.width = worldWidth + 'px';
-      } else {
-        node.style.width = Math.round(viewW + maxCamX * p + 24) + 'px';
-      }
+      node.style.width = Math.round(viewW + maxCamX * p) + 'px';
+      node.style.height = Math.round(viewH + maxCamY * p) + 'px';
     }
 
     if (!cameraInitialized) {
       cameraInitialized = true;
-      camX = maxCamX * 0.5; // Open centered nicely on the middle Pond!
+      camX = maxCamX * 0.5;
+      camY = maxCamY * 0.52;
     } else {
-      camX = Math.max(0, Math.min(maxCamX, oldRatio * maxCamX));
+      camX = Math.max(0, Math.min(maxCamX, oldRX * maxCamX));
+      camY = Math.max(0, Math.min(maxCamY, oldRY * maxCamY));
     }
-    applyCameraTransform();
+    applyCamera();
   }
 
-  function applyCameraTransform() {
+  function applyCamera() {
     for (var i = 0; i < layerNodes.length; i++) {
       var node = layerNodes[i];
       var p = parseFloat(node.getAttribute('data-parallax')) || 1;
-      var tx = -(camX * p);
-      node.style.transform = 'translate3d(' + tx.toFixed(1) + 'px, 0, 0)';
+      node.style.transform = 'translate3d(' + (-(camX * p)).toFixed(1) + 'px, ' + (-(camY * p)).toFixed(1) + 'px, 0)';
     }
   }
 
   function stopGlide() {
-    if (glideRaf) {
-      cancelAnimationFrame(glideRaf);
-      glideRaf = null;
-    }
+    if (glideRaf) { cancelAnimationFrame(glideRaf); glideRaf = null; }
   }
 
   function startGlide() {
     stopGlide();
     function step() {
-      if (Math.abs(velocityX) < 0.35) {
-        velocityX = 0;
-        glideRaf = null;
-        return;
-      }
-      camX += velocityX;
-      velocityX *= 0.92;
-      if (camX < 0) {
-        camX = 0;
-        velocityX = 0;
-      } else if (camX > maxCamX) {
-        camX = maxCamX;
-        velocityX = 0;
-      }
-      applyCameraTransform();
+      if (Math.abs(vx) < 0.35 && Math.abs(vy) < 0.35) { vx = 0; vy = 0; glideRaf = null; return; }
+      camX += vx; camY += vy;
+      vx *= 0.91; vy *= 0.91;
+      if (camX < 0) { camX = 0; vx = 0; } else if (camX > maxCamX) { camX = maxCamX; vx = 0; }
+      if (camY < 0) { camY = 0; vy = 0; } else if (camY > maxCamY) { camY = maxCamY; vy = 0; }
+      applyCamera();
       glideRaf = requestAnimationFrame(step);
     }
     glideRaf = requestAnimationFrame(step);
   }
 
-  function bindGardenWorldEvents() {
-    var hotspotPond = document.getElementById('hotspot-pond');
-    var hotspotHomes = document.getElementById('hotspot-homes');
+  function animateCamTo(tx, ty) {
+    stopGlide();
+    var startX = camX, startY = camY;
+    var goalX = Math.max(0, Math.min(maxCamX, tx));
+    var goalY = Math.max(0, Math.min(maxCamY, ty));
+    var t0 = performance.now();
+    var dur = 480;
+    function step(now) {
+      var k = Math.min(1, (now - t0) / dur);
+      var ease = 1 - Math.pow(1 - k, 3);
+      camX = startX + (goalX - startX) * ease;
+      camY = startY + (goalY - startY) * ease;
+      applyCamera();
+      if (k < 1) glideRaf = requestAnimationFrame(step);
+      else glideRaf = null;
+    }
+    glideRaf = requestAnimationFrame(step);
+  }
 
-    if (hotspotPond) {
-      hotspotPond.addEventListener('click', function (e) {
+  function bindGardenWorldEvents() {
+    var hpPond = document.getElementById('hotspot-pond');
+    var hpHomes = document.getElementById('hotspot-homes');
+    var hpPottery = document.getElementById('hotspot-pottery');
+
+    if (hpPond) {
+      hpPond.addEventListener('click', function (e) {
         if (didDrag) { e.preventDefault(); return; }
         window.GlowAudio.playWaterChime(0.45, true);
         showScreen('pond', true);
       });
     }
-
-    if (hotspotHomes) {
-      hotspotHomes.addEventListener('click', function (e) {
+    if (hpHomes) {
+      hpHomes.addEventListener('click', function (e) {
         if (didDrag) { e.preventDefault(); return; }
         window.GlowAudio.playWoodTap(0.5);
         showScreen('homes', true);
       });
     }
+    if (hpPottery) {
+      hpPottery.addEventListener('click', function (e) {
+        if (didDrag) { e.preventDefault(); return; }
+        window.GlowAudio.playWoodTap(0.65);
+        showScreen('pottery', true);
+      });
+    }
 
-    // Bind playful tap reactions to flowers, trees, mushrooms, lanterns, visitors, and finished homes!
     var interactive = gardenScene.querySelectorAll('[data-tap]');
     for (var i = 0; i < interactive.length; i++) {
       interactive[i].addEventListener('click', onGardenObjectTap);
     }
   }
 
-  function spawnGardenFx(kind, worldX, worldY) {
+  function spawnGardenFx(kind, wx, wy) {
     var fxLayer = document.getElementById('garden-fx');
     if (!fxLayer) return;
-
     if (kind === 'tree') {
-      var petalColors = ['#ffd9e6', '#fff2b3', '#b8f0a8', '#ffe3d1'];
+      var cols = ['#ffd9e6', '#fff2b3', '#b8f0a8', '#ffe3d1'];
       for (var p = 0; p < 8; p++) {
         var el = document.createElement('span');
         el.className = 'fx-petal';
-        el.style.left = (worldX + (Math.random() - 0.5) * 34) + 'px';
-        el.style.top = (worldY + (Math.random() - 0.5) * 20) + 'px';
-        el.style.background = petalColors[p % petalColors.length];
+        el.style.left = (wx + (Math.random() - 0.5) * 34) + 'px';
+        el.style.top = (wy + (Math.random() - 0.5) * 20) + 'px';
+        el.style.background = cols[p % cols.length];
         el.style.setProperty('--dx', Math.round((Math.random() - 0.5) * 58) + 'px');
-        el.style.setProperty('--dy', Math.round(54 + Math.random() * 48) + 'px');
+        el.style.setProperty('--dy', Math.round(52 + Math.random() * 44) + 'px');
         el.style.animationDelay = (p * 0.05) + 's';
         fxLayer.appendChild(el);
         setTimeout(removeNode, 1800, el);
       }
       return;
     }
-
     if (kind === 'visitor' || kind === 'home') {
       for (var h = 0; h < 3; h++) {
-        var heart = document.createElement('span');
-        heart.className = 'fx-heart';
-        heart.textContent = '♥';
-        heart.style.left = (worldX + (h - 1) * 16) + 'px';
-        heart.style.top = (worldY - 12) + 'px';
-        heart.style.setProperty('--dx', ((h - 1) * 14) + 'px');
-        heart.style.animationDelay = (h * 0.08) + 's';
-        fxLayer.appendChild(heart);
-        setTimeout(removeNode, 1300, heart);
+        var ht = document.createElement('span');
+        ht.className = 'fx-heart';
+        ht.textContent = '♥';
+        ht.style.left = (wx + (h - 1) * 16) + 'px';
+        ht.style.top = (wy - 12) + 'px';
+        ht.style.setProperty('--dx', ((h - 1) * 14) + 'px');
+        ht.style.animationDelay = (h * 0.08) + 's';
+        fxLayer.appendChild(ht);
+        setTimeout(removeNode, 1300, ht);
       }
       return;
     }
-
-    // Soft glowing sparkles for flowers, mushrooms, and lanterns
-    var sparkColors = kind === 'lantern'
-      ? ['#fff6b8', '#ffd466', '#ffe699']
-      : (kind === 'mushroom' ? ['#ffe3d6', '#fff8e0', '#f7b8cc'] : ['#fff8d6', '#ffb8d4', '#d8f7d0']);
+    var spCols = kind === 'lantern' ? ['#fff6b8', '#ffd466'] : ['#fff8d6', '#ffb8d4', '#d8f7d0'];
     for (var s = 0; s < 6; s++) {
       var sp = document.createElement('span');
       sp.className = 'fx-sparkle';
       var ang = (Math.PI * 2 * s) / 6 + Math.random() * 0.4;
-      var dist = 24 + Math.random() * 22;
-      sp.style.left = worldX + 'px';
-      sp.style.top = worldY + 'px';
-      sp.style.color = sparkColors[s % sparkColors.length];
-      sp.style.background = sparkColors[s % sparkColors.length];
+      var dist = 24 + Math.random() * 20;
+      sp.style.left = wx + 'px'; sp.style.top = wy + 'px';
+      sp.style.color = spCols[s % spCols.length]; sp.style.background = spCols[s % spCols.length];
       sp.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
       sp.style.setProperty('--dy', Math.round(Math.sin(ang) * dist - 10) + 'px');
       fxLayer.appendChild(sp);
@@ -270,18 +230,11 @@
     }
   }
 
-  function removeNode(node) {
-    if (node && node.parentNode) node.parentNode.removeChild(node);
-  }
-
+  function removeNode(node) { if (node && node.parentNode) node.parentNode.removeChild(node); }
   function replayClass(el, cls, ms) {
     if (!el) return;
-    el.classList.remove(cls);
-    void el.offsetWidth;
-    el.classList.add(cls);
-    setTimeout(function () {
-      el.classList.remove(cls);
-    }, ms);
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    setTimeout(function () { el.classList.remove(cls); }, ms);
   }
 
   function onGardenObjectTap(e) {
@@ -290,48 +243,27 @@
     var target = e.currentTarget;
     var kind = target.getAttribute('data-tap');
     window.GlowAudio.playGardenTap(kind);
-
-    var worldLayer = gardenScene.querySelector('.layer-world');
-    var rect = worldLayer ? worldLayer.getBoundingClientRect() : { left: 0, top: 0 };
-    var wx = e.clientX - rect.left;
-    var wy = e.clientY - rect.top;
-
-    if (kind === 'tree') {
-      replayClass(target.querySelector('.tree-shake-target'), 'react-shake', 650);
-    } else if (kind === 'lantern') {
-      replayClass(target.querySelector('.lantern-halo'), 'react-glow', 920);
-      replayClass(target.querySelector('.tap-bounce-target'), 'react-bounce', 580);
-    } else if (kind === 'mushroom') {
-      replayClass(target.querySelector('.tap-bounce-target'), 'react-bounce', 580);
-    } else {
-      replayClass(target.querySelector('.tap-bounce-target'), 'react-bounce', 580);
-    }
-
-    spawnGardenFx(kind, wx, wy);
+    var wl = gardenScene.querySelector('.layer-world');
+    var rect = wl ? wl.getBoundingClientRect() : { left: 0, top: 0 };
+    if (kind === 'tree') replayClass(target.querySelector('.tree-shake-target'), 'react-shake', 650);
+    else if (kind === 'lantern') { replayClass(target.querySelector('.lantern-halo'), 'react-glow', 920); replayClass(target.querySelector('.tap-bounce-target'), 'react-bounce', 580); }
+    else replayClass(target.querySelector('.tap-bounce-target'), 'react-bounce', 580);
+    spawnGardenFx(kind, e.clientX - rect.left, e.clientY - rect.top);
   }
 
   function renderGarden() {
     hasRenderedGarden = true;
     window.GlowArt.renderGardenScene(gardenScene, state, isNight);
     bindGardenWorldEvents();
-    layoutParallaxWorld();
+    layoutGardenWorld();
   }
 
-  function panToZone(zone) {
-    if (zone === 'homes') camX = 0;
-    else if (zone === 'pond') camX = maxCamX * 0.5;
-    else if (zone === 'right') camX = maxCamX;
-    applyCameraTransform();
-  }
-
-  function showToast(message) {
+  function showToast(msg) {
     if (!gardenToast) return;
     if (toastTimer) clearTimeout(toastTimer);
-    gardenToast.textContent = message;
+    gardenToast.textContent = msg;
     gardenToast.classList.remove('hidden');
-    toastTimer = setTimeout(function () {
-      gardenToast.classList.add('hidden');
-    }, 2800);
+    toastTimer = setTimeout(function () { gardenToast.classList.add('hidden'); }, 2800);
   }
 
   function applyMuteUI() {
@@ -342,27 +274,16 @@
     iconSoundOff.classList.toggle('hidden', !state.muted);
   }
 
-  function toggleMute() {
-    state.muted = !state.muted;
-    window.GlowState.save(state);
-    applyMuteUI();
-    if (!state.muted) {
-      window.GlowAudio.playSoftPop();
-    }
-  }
+  var pendingShelfPan = false;
 
-  function showScreen(target, pushHistory) {
+  function showScreen(target, pushHistory, panToShelf) {
     if (target === currentScreen) return;
-
     closeSettings();
     stopGlide();
 
-    if (currentScreen === 'pond' && window.GlowPond) {
-      window.GlowPond.stop();
-    }
-    if (currentScreen === 'homes' && window.GlowHomes) {
-      window.GlowHomes.stop();
-    }
+    if (currentScreen === 'pond' && window.GlowPond) window.GlowPond.stop();
+    if (currentScreen === 'homes' && window.GlowHomes) window.GlowHomes.stop();
+    if (currentScreen === 'pottery' && window.GlowPottery) window.GlowPottery.stop();
 
     currentScreen = target;
     window.GlowAudio.setMood(target);
@@ -371,33 +292,44 @@
     screenGarden.hidden = !isGarden;
     screenPond.hidden = target !== 'pond';
     screenHomes.hidden = target !== 'homes';
+    screenPottery.hidden = target !== 'pottery';
 
     screenGarden.classList.toggle('active', isGarden);
     screenPond.classList.toggle('active', target === 'pond');
     screenHomes.classList.toggle('active', target === 'homes');
+    screenPottery.classList.toggle('active', target === 'pottery');
 
     btnSettings.classList.toggle('hidden', !isGarden);
+    btnCenter.classList.toggle('hidden', !isGarden);
     btnBack.classList.toggle('hidden', isGarden);
 
     if (pushHistory && window.history && window.history.pushState) {
-      try {
-        window.history.pushState({ screen: target }, '', '#' + target);
-      } catch (e) {}
+      try { window.history.pushState({ screen: target }, '', '#' + target); } catch (e) {}
     }
 
     if (target === 'garden') {
       renderGarden();
+      if (panToShelf || pendingShelfPan) {
+        pendingShelfPan = false;
+        animateCamTo(maxCamX * 0.85, maxCamY * 0.58);
+      }
     } else if (target === 'pond' && window.GlowPond) {
       window.GlowPond.start(state, isNight, {
-        onReward: function (item) {
-          showToast('New ' + item.type + ' in your garden');
-        }
+        onReward: function (item) { showToast('New ' + item.type + ' in your garden'); }
       });
     } else if (target === 'homes' && window.GlowHomes) {
       window.GlowHomes.start(state, isNight, {
         onDone: function (visitor, isRedecorate) {
           var pretty = visitor.charAt(0).toUpperCase() + visitor.slice(1);
           showToast(isRedecorate ? pretty + ' home updated' : pretty + ' moved in');
+          goBackToGarden();
+        }
+      });
+    } else if (target === 'pottery' && window.GlowPottery) {
+      window.GlowPottery.start(state, isNight, {
+        onExitToShelf: function () {
+          pendingShelfPan = true;
+          showToast('New pot on your shelf!');
           goBackToGarden();
         }
       });
@@ -419,153 +351,104 @@
     settingsConfirm.classList.add('hidden');
     modalSettings.classList.remove('hidden');
   }
+  function closeSettings() { modalSettings.classList.add('hidden'); }
 
-  function closeSettings() {
-    modalSettings.classList.add('hidden');
-  }
-
-  // Smooth horizontal drag & glide on the 3-screen garden (with clean drag-vs-tap guard!)
+  // 2D drag & glide in all directions (clean drag-vs-tap guard)
   if (gardenScene) {
     gardenScene.addEventListener('pointerdown', function (e) {
       if (currentScreen !== 'garden') return;
       stopGlide();
-      dragging = true;
-      didDrag = false;
-      dragPointerId = e.pointerId;
-      dragStartX = e.clientX;
-      dragStartCamX = camX;
-      lastPointerX = e.clientX;
-      lastPointerTime = performance.now();
-      velocityX = 0;
+      dragging = true; didDrag = false; dragPointerId = e.pointerId;
+      dragStartX = e.clientX; dragStartY = e.clientY;
+      dragStartCamX = camX; dragStartCamY = camY;
+      lastPX = e.clientX; lastPY = e.clientY; lastPT = performance.now();
+      vx = 0; vy = 0;
     });
-
     gardenScene.addEventListener('pointermove', function (e) {
       if (!dragging || e.pointerId !== dragPointerId) return;
-      var dx = e.clientX - dragStartX;
-      if (Math.abs(dx) > 10) {
+      var dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
+      if (Math.hypot(dx, dy) > 10) {
         didDrag = true;
         gardenScene.classList.add('dragging');
-        if (!hintDismissed && dragHint) {
-          hintDismissed = true;
-          dragHint.classList.add('fade-out');
-        }
+        if (!hintDismissed && dragHint) { hintDismissed = true; dragHint.classList.add('fade-out'); }
       }
       if (!didDrag) return;
-
-      var now = performance.now();
-      var dt = Math.max(8, now - lastPointerTime);
-      var stepDx = lastPointerX - e.clientX;
-      velocityX = (stepDx / dt) * 16; // Smooth gliding speed per frame
-      lastPointerX = e.clientX;
-      lastPointerTime = now;
-
+      var now = performance.now(), dt = Math.max(8, now - lastPT);
+      vx = ((lastPX - e.clientX) / dt) * 16;
+      vy = ((lastPY - e.clientY) / dt) * 16;
+      lastPX = e.clientX; lastPY = e.clientY; lastPT = now;
       camX = Math.max(0, Math.min(maxCamX, dragStartCamX - dx));
-      applyCameraTransform();
+      camY = Math.max(0, Math.min(maxCamY, dragStartCamY - dy));
+      applyCamera();
     });
-
     function endDrag(e) {
       if (!dragging || (e && dragPointerId !== null && e.pointerId !== dragPointerId)) return;
-      dragging = false;
-      dragPointerId = null;
+      dragging = false; dragPointerId = null;
       gardenScene.classList.remove('dragging');
       if (didDrag) {
         startGlide();
-        // Reset didDrag right after the click event loop finishes so buttons never fire from a drag
-        setTimeout(function () {
-          didDrag = false;
-        }, 60);
+        setTimeout(function () { didDrag = false; }, 60);
       }
     }
-
     gardenScene.addEventListener('pointerup', endDrag);
     gardenScene.addEventListener('pointercancel', endDrag);
     gardenScene.addEventListener('pointerleave', endDrag);
   }
 
-  // Re-layout cleanly on phone rotation / resize (portrait ↔ landscape)
   window.addEventListener('resize', function () {
-    if (hasRenderedGarden) {
-      layoutParallaxWorld();
-    }
+    if (hasRenderedGarden) layoutGardenWorld();
   });
 
-  // Unlock soft nature audio on first gentle touch anywhere
   function handleFirstGesture() {
-    if (!state.muted) {
-      window.GlowAudio.unlock();
-      window.GlowAudio.setMood(currentScreen);
-    }
+    if (!state.muted) { window.GlowAudio.unlock(); window.GlowAudio.setMood(currentScreen); }
     document.removeEventListener('pointerdown', handleFirstGesture);
   }
   document.addEventListener('pointerdown', handleFirstGesture, { passive: true });
 
-  // Persistent controls
-  btnMute.addEventListener('click', toggleMute);
+  btnMute.addEventListener('click', function () {
+    state.muted = !state.muted;
+    window.GlowState.save(state);
+    applyMuteUI();
+    if (!state.muted) window.GlowAudio.playSoftPop();
+  });
+  btnCenter.addEventListener('click', function () {
+    window.GlowAudio.playSoftPop();
+    animateCamTo(maxCamX * 0.5, maxCamY * 0.52);
+  });
   btnSettings.addEventListener('click', openSettings);
-  btnCloseSettings.addEventListener('click', function () {
-    window.GlowAudio.playSoftPop();
-    closeSettings();
-  });
-  modalSettings.addEventListener('click', function (e) {
-    if (e.target === modalSettings) closeSettings();
-  });
-
-  btnAskReset.addEventListener('click', function () {
-    window.GlowAudio.playSoftPop();
-    settingsMain.classList.add('hidden');
-    settingsConfirm.classList.remove('hidden');
-  });
-
-  btnCancelReset.addEventListener('click', function () {
-    window.GlowAudio.playSoftPop();
-    settingsConfirm.classList.add('hidden');
-    settingsMain.classList.remove('hidden');
-  });
-
+  btnCloseSettings.addEventListener('click', function () { window.GlowAudio.playSoftPop(); closeSettings(); });
+  modalSettings.addEventListener('click', function (e) { if (e.target === modalSettings) closeSettings(); });
+  btnAskReset.addEventListener('click', function () { window.GlowAudio.playSoftPop(); settingsMain.classList.add('hidden'); settingsConfirm.classList.remove('hidden'); });
+  btnCancelReset.addEventListener('click', function () { window.GlowAudio.playSoftPop(); settingsConfirm.classList.add('hidden'); settingsMain.classList.remove('hidden'); });
   btnConfirmReset.addEventListener('click', function () {
     state = window.GlowState.resetAll();
     closeSettings();
     renderGarden();
-    panToZone('pond');
+    animateCamTo(maxCamX * 0.5, maxCamY * 0.52);
     window.GlowAudio.playSoftPop();
     showToast('Fresh garden ready');
   });
+  btnBack.addEventListener('click', function () { window.GlowAudio.playSoftPop(); goBackToGarden(); });
 
-  btnBack.addEventListener('click', function () {
-    window.GlowAudio.playSoftPop();
-    goBackToGarden();
-  });
-
-  // Android back button / swipe back gesture returns cleanly to the garden
   window.addEventListener('popstate', function (e) {
     var target = (e.state && e.state.screen) ? e.state.screen : 'garden';
-    if (target !== 'pond' && target !== 'homes') target = 'garden';
+    if (target !== 'pond' && target !== 'homes' && target !== 'pottery') target = 'garden';
     if (target !== currentScreen) showScreen(target, false);
   });
-
   if (window.history && window.history.replaceState) {
-    try {
-      window.history.replaceState({ screen: 'garden' }, '', '#garden');
-    } catch (e) {}
+    try { window.history.replaceState({ screen: 'garden' }, '', '#garden'); } catch (e) {}
   }
 
-  // Initial paint — GUARANTEED on first open, refresh, day or night!
   applyMuteUI();
   window.GlowAudio.setMood('garden');
   applySkyTime();
-
-  // Gently check phone clock every minute in case day turns to night (or vice versa)
   setInterval(applySkyTime, 60000);
 
-  // Register Service Worker & quietly check for updates so phones with old versions always get fixes!
   if ('serviceWorker' in navigator) {
     var hadController = Boolean(navigator.serviceWorker.controller);
     var refreshing = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (hadController && !refreshing) {
-        refreshing = true;
-        window.location.reload();
-      }
+      if (hadController && !refreshing) { refreshing = true; window.location.reload(); }
     });
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('./sw.js').then(function (reg) {

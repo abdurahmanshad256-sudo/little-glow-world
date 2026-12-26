@@ -1,4 +1,4 @@
-/* Rich offline synthesized nature & cozy sound engine for Little Glow World */
+/* Rich offline synthesized sound engine for Little Glow World — Garden, Pond, Houses & Pottery Wheel */
 (function (global) {
   'use strict';
 
@@ -6,15 +6,17 @@
   var masterGain = null;
   var breezeGain = null;
   var streamGain = null;
+  var wheelGain = null;
   var ambientTimer = null;
   var noiseBuffer = null;
 
   var isMuted = false;
   var isNightMode = false;
-  var currentMood = 'garden'; // 'garden' | 'pond' | 'homes'
+  var currentMood = 'garden'; // 'garden' | 'pond' | 'homes' | 'pottery'
   var unlocked = false;
+  var lastClaySound = 0;
+  var lastBrushSound = 0;
 
-  // Soft pentatonic chime scale (C5, D5, E5, G5, A5, C6)
   var WATER_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
 
   function ensureContext() {
@@ -61,25 +63,21 @@
     if (!ac || breezeGain) return;
     var buf = makeNoiseBuffer(ac);
 
-    // 1. Soft garden breeze bed
+    // 1. Soft garden breeze
     var breezeSrc = ac.createBufferSource();
     breezeSrc.buffer = buf;
     breezeSrc.loop = true;
-
     var breezeFilter = ac.createBiquadFilter();
     breezeFilter.type = 'lowpass';
     breezeFilter.frequency.value = 390;
     breezeFilter.Q.value = 0.7;
-
     var breezeLfo = ac.createOscillator();
     var breezeLfoGain = ac.createGain();
-    breezeLfo.type = 'sine';
     breezeLfo.frequency.value = 0.11;
-    breezeLfoGain.gain.value = 140;
+    breezeLfoGain.gain.value = 130;
     breezeLfo.connect(breezeLfoGain);
     breezeLfoGain.connect(breezeFilter.frequency);
     breezeLfo.start();
-
     breezeGain = ac.createGain();
     breezeGain.gain.value = 0;
     breezeSrc.connect(breezeFilter);
@@ -87,25 +85,14 @@
     breezeGain.connect(masterGain);
     breezeSrc.start();
 
-    // 2. Soft rippling pond water bed
+    // 2. Soft pond stream & gentle waterfall hush
     var streamSrc = ac.createBufferSource();
     streamSrc.buffer = buf;
     streamSrc.loop = true;
-
     var streamFilter = ac.createBiquadFilter();
     streamFilter.type = 'bandpass';
-    streamFilter.frequency.value = 820;
-    streamFilter.Q.value = 0.9;
-
-    var streamLfo = ac.createOscillator();
-    var streamLfoGain = ac.createGain();
-    streamLfo.type = 'sine';
-    streamLfo.frequency.value = 0.24;
-    streamLfoGain.gain.value = 260;
-    streamLfo.connect(streamLfoGain);
-    streamLfoGain.connect(streamFilter.frequency);
-    streamLfo.start();
-
+    streamFilter.frequency.value = 760;
+    streamFilter.Q.value = 0.85;
     streamGain = ac.createGain();
     streamGain.gain.value = 0;
     streamSrc.connect(streamFilter);
@@ -113,26 +100,47 @@
     streamGain.connect(masterGain);
     streamSrc.start();
 
+    // 3. Gentle warm pottery wheel hum (very calm low purr)
+    var wheelOsc = ac.createOscillator();
+    wheelOsc.type = 'sine';
+    wheelOsc.frequency.value = 76;
+    var wheelSub = ac.createOscillator();
+    wheelSub.type = 'triangle';
+    wheelSub.frequency.value = 114;
+    var wheelLp = ac.createBiquadFilter();
+    wheelLp.type = 'lowpass';
+    wheelLp.frequency.value = 210;
+    wheelGain = ac.createGain();
+    wheelGain.gain.value = 0;
+    wheelOsc.connect(wheelLp);
+    wheelSub.connect(wheelLp);
+    wheelLp.connect(wheelGain);
+    wheelGain.connect(masterGain);
+    wheelOsc.start();
+    wheelSub.start();
+
     applyMoodMix();
     scheduleMoodEvent();
   }
 
   function applyMoodMix() {
-    if (!ctx || !breezeGain || !streamGain) return;
+    if (!ctx || !breezeGain || !streamGain || !wheelGain) return;
     var now = ctx.currentTime;
-    var targetBreeze = currentMood === 'garden' ? 0.062 : (currentMood === 'homes' ? 0.025 : 0.02);
-    var targetStream = currentMood === 'pond' ? 0.048 : 0.0;
+    var targetBreeze = currentMood === 'garden' ? 0.06 : (currentMood === 'homes' ? 0.025 : 0.015);
+    var targetStream = currentMood === 'pond' ? 0.056 : 0.0;
+    var targetWheel = currentMood === 'pottery' ? 0.026 : 0.0;
     breezeGain.gain.setTargetAtTime(targetBreeze, now, 0.35);
     streamGain.gain.setTargetAtTime(targetStream, now, 0.35);
+    wheelGain.gain.setTargetAtTime(targetWheel, now, 0.3);
   }
 
   function scheduleMoodEvent() {
     if (ambientTimer) clearTimeout(ambientTimer);
     var wait = currentMood === 'pond'
-      ? (2800 + Math.random() * 2800)
+      ? (2900 + Math.random() * 2800)
       : (currentMood === 'garden'
-        ? (isNightMode ? 4500 + Math.random() * 3800 : 3400 + Math.random() * 4200)
-        : (6200 + Math.random() * 4200));
+        ? (isNightMode ? 4600 + Math.random() * 3800 : 3500 + Math.random() * 4200)
+        : 6500 + Math.random() * 4000);
 
     ambientTimer = setTimeout(function () {
       if (!isMuted && ctx && ctx.state === 'running' && !document.hidden) {
@@ -147,20 +155,13 @@
     }, wait);
   }
 
-  // Natural gentle birdsong warble (robin / wren style, varied so it never feels repetitive)
   function playMelodicBird() {
     var ac = ensureContext();
     if (!ac || isMuted) return;
     var now = ac.currentTime;
-    var phrases = [
-      [1720, 2140, 1920],
-      [1880, 2320],
-      [1580, 1980, 2240],
-      [2040, 1780]
-    ];
+    var phrases = [[1720, 2140, 1920], [1880, 2320], [1580, 1980, 2240], [2040, 1780]];
     var seq = phrases[Math.floor(Math.random() * phrases.length)];
     var jitter = 0.92 + Math.random() * 0.16;
-
     for (var i = 0; i < seq.length; i++) {
       var t = now + i * 0.145;
       var osc = ac.createOscillator();
@@ -170,11 +171,9 @@
       osc.frequency.setValueAtTime(f * 0.94, t);
       osc.frequency.exponentialRampToValueAtTime(f * 1.12, t + 0.055);
       osc.frequency.exponentialRampToValueAtTime(f * 0.98, t + 0.12);
-
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.024, t + 0.022);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.135);
-
       osc.connect(g);
       g.connect(masterGain);
       osc.start(t);
@@ -222,7 +221,6 @@
     osc.stop(now + 0.18);
   }
 
-  // Lush water drop + soft splash puff + gentle chime for Pond Ripples taps
   function playWaterChime(pitchHint, withSplash) {
     unlock();
     var ac = ensureContext();
@@ -233,7 +231,6 @@
       : Math.floor(Math.random() * WATER_NOTES.length);
     var freq = WATER_NOTES[idx];
 
-    // 1. Rounded bubble drop bloop
     var drop = ac.createOscillator();
     var dg = ac.createGain();
     drop.type = 'sine';
@@ -247,7 +244,6 @@
     drop.start(now);
     drop.stop(now + 0.16);
 
-    // 2. Soft water chime harmonic
     var chime = ac.createOscillator();
     var cg = ac.createGain();
     chime.type = 'sine';
@@ -260,7 +256,6 @@
     chime.start(now + 0.01);
     chime.stop(now + 0.76);
 
-    // 3. Tiny filtered splash whisper
     if (withSplash !== false) {
       var splash = ac.createBufferSource();
       splash.buffer = makeNoiseBuffer(ac);
@@ -281,42 +276,117 @@
     }
   }
 
-  // Warm wooden tap / cozy marimba click for House Building
+  // Soft velvety clay shaping sound
+  function playClayTouch() {
+    var nowMs = performance.now();
+    if (nowMs - lastClaySound < 120) return;
+    lastClaySound = nowMs;
+    unlock();
+    var ac = ensureContext();
+    if (!ac || isMuted) return;
+    var now = ac.currentTime;
+    var src = ac.createBufferSource();
+    src.buffer = makeNoiseBuffer(ac);
+    var lp = ac.createBiquadFilter();
+    lp.type = 'bandpass';
+    lp.frequency.setValueAtTime(340 + Math.random() * 140, now);
+    lp.Q.value = 1.8;
+    var g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.055, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    src.connect(lp);
+    lp.connect(g);
+    g.connect(masterGain);
+    src.start(now);
+    src.stop(now + 0.16);
+  }
+
+  // Soft feathery brush stroke sound
+  function playBrushStroke() {
+    var nowMs = performance.now();
+    if (nowMs - lastBrushSound < 140) return;
+    lastBrushSound = nowMs;
+    unlock();
+    var ac = ensureContext();
+    if (!ac || isMuted) return;
+    var now = ac.currentTime;
+    var src = ac.createBufferSource();
+    src.buffer = makeNoiseBuffer(ac);
+    var bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1600, now);
+    bp.frequency.exponentialRampToValueAtTime(2200, now + 0.1);
+    bp.Q.value = 1.2;
+    var g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.042, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(masterGain);
+    src.start(now);
+    src.stop(now + 0.15);
+  }
+
+  // Warm happy glowing kiln chime
+  function playKilnChime() {
+    unlock();
+    var ac = ensureContext();
+    if (!ac || isMuted) return;
+    var now = ac.currentTime;
+    var notes = [392.0, 523.25, 659.25, 783.99, 1046.5];
+    for (var i = 0; i < notes.length; i++) {
+      var t = now + i * 0.11;
+      var osc = ac.createOscillator();
+      var over = ac.createOscillator();
+      var g = ac.createGain();
+      osc.type = 'sine';
+      over.type = 'triangle';
+      osc.frequency.setValueAtTime(notes[i], t);
+      over.frequency.setValueAtTime(notes[i] * 2, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.08, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+      osc.connect(g);
+      over.connect(g);
+      g.connect(masterGain);
+      osc.start(t);
+      over.start(t);
+      osc.stop(t + 1.25);
+      over.stop(t + 1.25);
+    }
+  }
+
   function playWoodTap(pitchHint) {
     unlock();
     var ac = ensureContext();
     if (!ac || isMuted) return;
     var now = ac.currentTime;
     var base = 260 + (typeof pitchHint === 'number' ? pitchHint : 0.4) * 260;
-
     var osc = ac.createOscillator();
     var g = ac.createGain();
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(base * 1.15, now);
     osc.frequency.exponentialRampToValueAtTime(base * 0.78, now + 0.09);
-
     var lp = ac.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.value = 1100;
-
     g.gain.setValueAtTime(0.0001, now);
     g.gain.linearRampToValueAtTime(0.14, now + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
-
     osc.connect(lp);
     lp.connect(g);
     g.connect(masterGain);
     osc.start(now);
     osc.stop(now + 0.16);
-
-    // Subtle tiny cheerful bell sparkle on piece selection
     if (typeof pitchHint === 'number') {
       var bell = ac.createOscillator();
       var bg = ac.createGain();
       bell.type = 'sine';
       bell.frequency.setValueAtTime(523.25 + pitchHint * 260, now + 0.02);
       bg.gain.setValueAtTime(0.0001, now + 0.02);
-      bg.gain.linearRampToValueAtTime(0.042, now + 0.032);
+      bg.gain.linearRampToValueAtTime(0.04, now + 0.032);
       bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
       bell.connect(bg);
       bg.connect(masterGain);
@@ -325,31 +395,24 @@
     }
   }
 
-  // Happy warm little music-box melody when a visitor's house is completed!
   function playHouseTune() {
     unlock();
     var ac = ensureContext();
     if (!ac || isMuted) return;
     var now = ac.currentTime;
-    var melody = [
-      [523.25, 0.00], [659.25, 0.13], [783.99, 0.26],
-      [659.25, 0.39], [880.00, 0.54], [1046.5, 0.72]
-    ];
+    var melody = [[523.25, 0.00], [659.25, 0.13], [783.99, 0.26], [659.25, 0.39], [880.00, 0.54], [1046.5, 0.72]];
     for (var i = 0; i < melody.length; i++) {
-      var freq = melody[i][0];
       var t = now + melody[i][1];
       var osc = ac.createOscillator();
       var over = ac.createOscillator();
       var g = ac.createGain();
       osc.type = 'triangle';
       over.type = 'sine';
-      osc.frequency.setValueAtTime(freq, t);
-      over.frequency.setValueAtTime(freq * 2, t);
-
+      osc.frequency.setValueAtTime(melody[i][0], t);
+      over.frequency.setValueAtTime(melody[i][0] * 2, t);
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.085, t + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
-
       osc.connect(g);
       over.connect(g);
       g.connect(masterGain);
@@ -404,15 +467,12 @@
     }
   }
 
-  // Distinct cozy sounds for tapping objects in the garden
   function playGardenTap(kind) {
     unlock();
     var ac = ensureContext();
     if (!ac || isMuted) return;
     var now = ac.currentTime;
-
     if (kind === 'tree') {
-      // Soft leaf rustle swoosh
       var src = ac.createBufferSource();
       src.buffer = makeNoiseBuffer(ac);
       var bp = ac.createBiquadFilter();
@@ -431,15 +491,8 @@
       src.stop(now + 0.42);
       return;
     }
-
-    if (kind === 'mushroom') {
-      // Warm soft boop
-      playWoodTap(0.18);
-      return;
-    }
-
+    if (kind === 'mushroom') { playWoodTap(0.18); return; }
     if (kind === 'lantern') {
-      // Delicate shimmering glass chime
       var ch = ac.createOscillator();
       var cg = ac.createGain();
       ch.type = 'sine';
@@ -453,9 +506,7 @@
       ch.stop(now + 0.92);
       return;
     }
-
     if (kind === 'flower') {
-      // Soft dew-plucked harp note
       var note = WATER_NOTES[Math.floor(Math.random() * WATER_NOTES.length)];
       var fl = ac.createOscillator();
       var fg = ac.createGain();
@@ -470,8 +521,6 @@
       fl.stop(now + 0.48);
       return;
     }
-
-    // Visitor or finished home — happy warm double chirp
     var notes = [587.33, 880.0];
     for (var i = 0; i < 2; i++) {
       var t = now + i * 0.095;
@@ -515,15 +564,15 @@
     var gain = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(210, now);
-    osc.frequency.exponentialRampToValueAtTime(145, now + 0.09);
-    osc.frequency.exponentialRampToValueAtTime(260, now + 0.16);
+    osc.frequency.exponentialRampToValueAtTime(140, now + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(290, now + 0.17);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.036, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    gain.gain.linearRampToValueAtTime(0.055, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
     osc.connect(gain);
     gain.connect(masterGain);
     osc.start(now);
-    osc.stop(now + 0.24);
+    osc.stop(now + 0.26);
   }
 
   function setMuted(muted) {
@@ -531,17 +580,13 @@
     if (masterGain && ctx) {
       masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.78, ctx.currentTime, 0.05);
     }
-    if (!isMuted) {
-      unlock();
-    }
+    if (!isMuted) unlock();
   }
 
-  function setNightMode(night) {
-    isNightMode = Boolean(night);
-  }
+  function setNightMode(night) { isNightMode = Boolean(night); }
 
   function setMood(mood) {
-    if (mood !== 'garden' && mood !== 'pond' && mood !== 'homes') mood = 'garden';
+    if (mood !== 'garden' && mood !== 'pond' && mood !== 'homes' && mood !== 'pottery') mood = 'garden';
     currentMood = mood;
     applyMoodMix();
     if (unlocked) scheduleMoodEvent();
@@ -549,11 +594,8 @@
 
   document.addEventListener('visibilitychange', function () {
     if (!ctx) return;
-    if (document.hidden) {
-      ctx.suspend().catch(function () {});
-    } else if (!isMuted && unlocked) {
-      ctx.resume().catch(function () {});
-    }
+    if (document.hidden) ctx.suspend().catch(function () {});
+    else if (!isMuted && unlocked) ctx.resume().catch(function () {});
   });
 
   global.GlowAudio = {
@@ -562,6 +604,9 @@
     setNightMode: setNightMode,
     setMood: setMood,
     playWaterChime: playWaterChime,
+    playClayTouch: playClayTouch,
+    playBrushStroke: playBrushStroke,
+    playKilnChime: playKilnChime,
     playWoodTap: playWoodTap,
     playHouseTune: playHouseTune,
     playLilyBloom: playLilyBloom,

@@ -1,13 +1,13 @@
 {
   "name": "Little Glow World",
   "short_name": "Little Glow",
-  "description": "A relaxing magical garden with pond ripples and cozy homes for little visitors.",
+  "description": "A relaxing magical garden with pond ripples, cozy visitor homes, and a magic pottery wheel.",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
-  "orientation": "any",
-  "background_color": "#92d0ea",
-  "theme_color": "#92d0ea",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#519450",
+  "theme_color": "#76c4ec",
   "categories": ["games", "relaxation"],
   "icons": [
     {
