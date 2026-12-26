@@ -1,52 +1,48 @@
-/* Little Glow World - Soft, rounded, mobile-first styles (no external assets) */
+/* Little Glow World — Rich 2.5D soft picture-book styles, 3-screen parallax, portrait & landscape */
 
 :root {
   --font-ui: "Nunito", "Quicksand", "UI-Rounded", "Roboto", system-ui, -apple-system, sans-serif;
 
   /* Day defaults */
-  --sky-top: #92d0ea;
-  --sky-mid: #cbeaf4;
-  --sky-low: #f4f1da;
-  --grass-back: #93ca87;
-  --grass-mid: #7cbb72;
-  --grass-front: #68a962;
-  --text-main: #2d4336;
-  --text-soft: #4e6957;
-  --surface: rgba(255, 252, 245, 0.88);
-  --surface-strong: rgba(255, 253, 248, 0.96);
-  --shadow-soft: 0 6px 20px rgba(45, 75, 58, 0.16);
-  --pill-bg: rgba(255, 252, 244, 0.86);
-  --pill-text: #2e4a38;
-  --accent: #f09c67;
-  --accent-deep: #d97a47;
-  --accent-green: #6db378;
-  --danger-bg: #f6e1dc;
-  --danger-text: #8f4338;
-  --glow-opacity: 0.18;
+  --sky-top: #76c4ec;
+  --sky-mid: #a8ddf2;
+  --sky-low: #f7f1d5;
+  --text-main: #284133;
+  --text-soft: #4c6856;
+  --surface: rgba(255, 252, 244, 0.88);
+  --surface-strong: rgba(255, 252, 246, 0.94);
+  --shadow-soft: 0 8px 24px rgba(34, 68, 52, 0.18);
+  --pill-bg: rgba(255, 252, 242, 0.92);
+  --pill-text: #284433;
+  --accent: #f0955a;
+  --accent-deep: #d8723d;
+  --accent-green: #5eaa6e;
+  --danger-bg: #f8dfd9;
+  --danger-text: #8c3e33;
+  --glow-opacity: 0.28;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
 body.time-night {
-  --sky-top: #1f2f4d;
-  --sky-mid: #32496d;
-  --sky-low: #4b6280;
-  --grass-back: #345650;
-  --grass-mid: #2a4944;
-  --grass-front: #223d3a;
-  --text-main: #f4f0e4;
-  --text-soft: #cdd7e0;
-  --surface: rgba(34, 48, 72, 0.88);
-  --surface-strong: rgba(38, 54, 80, 0.97);
-  --shadow-soft: 0 8px 24px rgba(10, 18, 32, 0.36);
-  --pill-bg: rgba(37, 52, 78, 0.86);
-  --pill-text: #f7eed6;
-  --accent: #f2be72;
-  --accent-deep: #d89b46;
-  --accent-green: #5ca27a;
-  --danger-bg: #5e3d45;
+  --sky-top: #172643;
+  --sky-mid: #29436b;
+  --sky-low: #587490;
+  --text-main: #f6f1e4;
+  --text-soft: #d1dce6;
+  --surface: rgba(30, 46, 72, 0.88);
+  --surface-strong: rgba(34, 50, 78, 0.94);
+  --shadow-soft: 0 10px 28px rgba(8, 16, 32, 0.42);
+  --pill-bg: rgba(33, 49, 76, 0.9);
+  --pill-text: #f9eed4;
+  --accent: #f2be6b;
+  --accent-deep: #d8963e;
+  --accent-green: #64b082;
+  --danger-bg: #613d46;
   --danger-text: #ffd8d0;
-  --glow-opacity: 0.95;
+  --glow-opacity: 0.98;
 }
 
 *, *::before, *::after {
@@ -76,24 +72,21 @@ html, body {
   position: relative;
   width: 100%;
   height: 100dvh;
-  max-width: 540px;
-  margin: 0 auto;
   overflow: hidden;
-  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 45%, var(--sky-low) 68%, var(--grass-front) 100%);
-  box-shadow: 0 0 40px rgba(0, 0, 0, 0.14);
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 48%, var(--sky-low) 100%);
 }
 
-/* Persistent top bar */
+/* Fixed persistent top bar on every screen */
 .top-bar {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  z-index: 40;
+  z-index: 50;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: calc(12px + var(--safe-top)) 14px 8px;
+  padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) 8px calc(14px + var(--safe-left));
   pointer-events: none;
 }
 
@@ -105,10 +98,10 @@ html, body {
 }
 
 .round-btn {
-  border: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.36);
   background: var(--surface);
   color: var(--text-main);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-soft), inset 0 2px 0 rgba(255, 255, 255, 0.35);
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
@@ -120,7 +113,7 @@ html, body {
 }
 
 .round-btn:active {
-  transform: scale(0.92);
+  transform: scale(0.91);
 }
 
 .icon-btn {
@@ -130,12 +123,12 @@ html, body {
 }
 
 .back-btn {
-  height: 54px;
+  height: 52px;
   padding: 0 20px 0 12px;
   gap: 4px;
   font-family: inherit;
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: 1.04rem;
+  font-weight: 800;
   letter-spacing: 0.01em;
 }
 
@@ -147,7 +140,7 @@ html, body {
   height: 100%;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.3s ease;
 }
 
 .screen.active {
@@ -155,47 +148,203 @@ html, body {
   pointer-events: auto;
 }
 
-/* GARDEN SCREEN */
+/* SCREEN 1: 3-SCREEN PARALLAX GARDEN */
 .garden-title {
   position: absolute;
-  top: calc(18px + var(--safe-top));
+  top: calc(20px + var(--safe-top));
   left: 0;
   right: 0;
   text-align: center;
   pointer-events: none;
-  z-index: 12;
-  padding: 0 72px;
+  z-index: 42;
+  padding: 0 74px;
 }
 
 .garden-title h1 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.24rem;
   font-weight: 800;
   letter-spacing: 0.01em;
   color: var(--text-main);
-  text-shadow: 0 2px 10px rgba(255, 255, 255, 0.45);
+  text-shadow: 0 2px 12px rgba(255, 255, 255, 0.52);
 }
 
 body.time-night .garden-title h1 {
-  text-shadow: 0 2px 12px rgba(15, 26, 48, 0.65);
+  text-shadow: 0 2px 14px rgba(12, 22, 42, 0.72);
 }
 
 .garden-scene {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: grab;
 }
 
-.garden-scene svg {
+.garden-scene.dragging {
+  cursor: grabbing;
+}
+
+.garden-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.garden-layer svg {
   width: 100%;
   height: 100%;
   display: block;
 }
 
-/* Gentle animated garden elements (transform & opacity only for Redmi 13C 5G) */
+.layer-sky {
+  width: 112%;
+  z-index: 1;
+}
+
+.layer-far {
+  z-index: 2;
+}
+
+.layer-mid {
+  z-index: 3;
+}
+
+.layer-world {
+  z-index: 4;
+  pointer-events: auto;
+}
+
+.layer-fore {
+  bottom: 0;
+  top: auto;
+  height: 22%;
+  z-index: 8;
+  pointer-events: none;
+}
+
+/* World-glued zone pill buttons (travel smoothly with the pond and house plot!) */
+.world-pill-btn {
+  position: absolute;
+  transform: translate(-50%, 0);
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  background: var(--pill-bg);
+  color: var(--pill-text);
+  padding: 9px 20px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  box-shadow: var(--shadow-soft), inset 0 2px 0 rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  cursor: pointer;
+  z-index: 6;
+  white-space: nowrap;
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
+}
+
+.world-pill-btn:active {
+  transform: translate(-50%, 0) scale(0.92);
+}
+
+.world-pond-btn {
+  left: 50%;
+  top: 72%;
+}
+
+.world-homes-btn {
+  left: 10.4%;
+  top: 83%;
+}
+
+/* FX overlay inside the scrollable garden world */
+.garden-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+  overflow: hidden;
+}
+
+.fx-petal {
+  position: absolute;
+  width: 11px;
+  height: 8px;
+  border-radius: 60% 40% 60% 40%;
+  animation: petalFall 1.6s ease-in forwards;
+}
+
+.fx-sparkle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 10px currentColor;
+  animation: fxPop 0.85s ease-out forwards;
+}
+
+.fx-heart {
+  position: absolute;
+  font-size: 18px;
+  line-height: 1;
+  color: #ff8aa8;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  animation: heartFloat 1.15s ease-out forwards;
+}
+
+@keyframes petalFall {
+  0% { opacity: 0.98; transform: translate(0, 0) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(240deg) scale(0.7); }
+}
+
+@keyframes fxPop {
+  0% { opacity: 1; transform: translate(0, 0) scale(0.5); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.15); }
+}
+
+@keyframes heartFloat {
+  0% { opacity: 1; transform: translate(0, 0) scale(0.7); }
+  100% { opacity: 0; transform: translate(var(--dx), -46px) scale(1.25); }
+}
+
+/* Gentle drag hint */
+.garden-drag-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(20px + var(--safe-bottom));
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 0.88rem;
+  font-weight: 800;
+  box-shadow: var(--shadow-soft);
+  pointer-events: none;
+  opacity: 0.92;
+  animation: hintNudge 3.2s ease-in-out infinite;
+  transition: opacity 0.55s ease;
+}
+
+.garden-drag-hint.fade-out {
+  opacity: 0;
+}
+
+@keyframes hintNudge {
+  0%, 100% { transform: translateX(-50%); }
+  30% { transform: translateX(calc(-50% - 6px)); }
+  60% { transform: translateX(calc(-50% + 6px)); }
+}
+
+/* Subtle interactive bounce/glow animations (GPU-only) */
 .float-slow {
-  animation: floatSlow 6s ease-in-out infinite;
+  animation: floatSlow 6.5s ease-in-out infinite;
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -213,23 +362,25 @@ body.time-night .garden-title h1 {
 }
 
 .cloud-drift {
-  animation: cloudDrift 28s linear infinite;
+  animation: cloudDrift 28s ease-in-out infinite;
 }
 
 .cloud-drift-slow {
-  animation: cloudDrift 40s linear infinite;
+  animation: cloudDrift 40s ease-in-out infinite;
 }
 
 .lantern-halo {
   opacity: var(--glow-opacity);
-  transition: opacity 0.6s ease;
+  transition: opacity 0.5s ease;
   animation: glowPulse 3.6s ease-in-out infinite;
   transform-box: fill-box;
   transform-origin: center;
 }
 
-.window-glow {
-  transition: fill 0.6s ease, opacity 0.6s ease;
+.lantern-swing {
+  animation: swaySoft 3.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: top center;
 }
 
 .bob-gentle {
@@ -239,41 +390,59 @@ body.time-night .garden-title h1 {
 }
 
 .shimmer-ring {
-  animation: shimmerRing 4.5s ease-out infinite;
+  animation: shimmerRing 4.8s ease-out infinite;
   transform-box: fill-box;
   transform-origin: center;
 }
 
 .firefly {
-  animation: fireflyFloat 5.5s ease-in-out infinite;
+  animation: fireflyFloat 5.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Tap reaction classes applied dynamically */
+.react-bounce {
+  animation: reactBounce 0.55s cubic-bezier(0.22, 1.45, 0.36, 1) !important;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+.react-shake {
+  animation: reactShake 0.6s ease-in-out !important;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+.react-glow {
+  animation: reactGlow 0.9s ease-out !important;
   transform-box: fill-box;
   transform-origin: center;
 }
 
 @keyframes floatSlow {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+  50% { transform: translateY(-7px); }
 }
 
 @keyframes swaySoft {
-  0%, 100% { transform: rotate(-2.5deg); }
-  50% { transform: rotate(2.5deg); }
+  0%, 100% { transform: rotate(-2.8deg); }
+  50% { transform: rotate(2.8deg); }
 }
 
 @keyframes twinkle {
   0%, 100% { opacity: 0.35; transform: scale(0.85); }
-  50% { opacity: 1; transform: scale(1.15); }
+  50% { opacity: 1; transform: scale(1.18); }
 }
 
 @keyframes cloudDrift {
-  0% { transform: translateX(-22px); }
-  50% { transform: translateX(22px); }
-  100% { transform: translateX(-22px); }
+  0%, 100% { transform: translateX(-24px); }
+  50% { transform: translateX(24px); }
 }
 
 @keyframes glowPulse {
-  0%, 100% { transform: scale(0.95); }
-  50% { transform: scale(1.12); }
+  0%, 100% { transform: scale(0.94); }
+  50% { transform: scale(1.14); }
 }
 
 @keyframes bobGentle {
@@ -282,95 +451,50 @@ body.time-night .garden-title h1 {
 }
 
 @keyframes shimmerRing {
-  0% { opacity: 0.45; transform: scale(0.5); }
-  100% { opacity: 0; transform: scale(1.35); }
+  0% { opacity: 0.5; transform: scale(0.5); }
+  100% { opacity: 0; transform: scale(1.38); }
 }
 
 @keyframes fireflyFloat {
-  0%, 100% { transform: translate(0, 0); opacity: 0.25; }
-  35% { transform: translate(8px, -10px); opacity: 0.95; }
-  70% { transform: translate(-6px, -4px); opacity: 0.55; }
+  0%, 100% { transform: translate(0, 0); opacity: 0.3; }
+  35% { transform: translate(10px, -12px); opacity: 1; }
+  70% { transform: translate(-8px, -4px); opacity: 0.6; }
 }
 
-@keyframes popIn {
-  0% { opacity: 0; transform: scale(0.4) translateY(10px); }
-  65% { opacity: 1; transform: scale(1.08) translateY(-2px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
+@keyframes reactBounce {
+  0% { transform: scale(1, 1) translateY(0); }
+  28% { transform: scale(1.12, 0.88) translateY(2px); }
+  58% { transform: scale(0.95, 1.1) translateY(-10px); }
+  100% { transform: scale(1, 1) translateY(0); }
 }
 
-.pop-in {
-  animation: popIn 0.55s cubic-bezier(0.22, 1.3, 0.36, 1) forwards;
-  transform-box: fill-box;
-  transform-origin: bottom center;
+@keyframes reactShake {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-4.5deg); }
+  45% { transform: rotate(4deg); }
+  70% { transform: rotate(-2.5deg); }
 }
 
-/* Garden tap hotspots */
-.garden-hotspot {
-  position: absolute;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  z-index: 20;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0;
-  transition: transform 0.18s ease;
-}
-
-.garden-hotspot:active {
-  transform: scale(0.96);
-}
-
-.hotspot-pond {
-  left: 16%;
-  top: 47%;
-  width: 68%;
-  height: 19%;
-  border-radius: 50%;
-}
-
-.hotspot-homes {
-  left: 4%;
-  top: 70%;
-  width: 46%;
-  height: 18%;
-  border-radius: 28px;
-}
-
-.hotspot-pill {
-  background: var(--pill-bg);
-  color: var(--pill-text);
-  padding: 7px 15px;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  margin-bottom: -6px;
-}
-
-.hotspot-pond .hotspot-pill {
-  margin-bottom: -8px;
+@keyframes reactGlow {
+  0% { transform: scale(1); opacity: 1; }
+  40% { transform: scale(1.38); opacity: 1; }
+  100% { transform: scale(1); opacity: var(--glow-opacity); }
 }
 
 /* Toast notification */
 .garden-toast {
   position: absolute;
   left: 50%;
-  bottom: calc(26px + var(--safe-bottom));
+  bottom: calc(64px + var(--safe-bottom));
   transform: translateX(-50%);
-  z-index: 30;
+  z-index: 45;
   background: var(--surface-strong);
   color: var(--text-main);
   padding: 12px 22px;
   border-radius: 999px;
   box-shadow: var(--shadow-soft);
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 0.98rem;
+  font-weight: 800;
   white-space: nowrap;
   display: flex;
   align-items: center;
@@ -383,13 +507,13 @@ body.time-night .garden-title h1 {
   100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
-/* GAME 1: POND RIPPLES */
+/* SCREEN 2: POND RIPPLES */
 #screen-pond {
-  background: #4d9cb2;
+  background: #3d9ab5;
 }
 
 body.time-night #screen-pond {
-  background: #1d3c56;
+  background: #1a3a54;
 }
 
 .pond-canvas {
@@ -403,7 +527,7 @@ body.time-night #screen-pond {
 
 .pond-bloom-dots {
   position: absolute;
-  top: calc(74px + var(--safe-top));
+  top: calc(72px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 25;
@@ -421,23 +545,24 @@ body.time-night #screen-pond {
   height: 14px;
   border-radius: 50%;
   background: rgba(120, 150, 140, 0.35);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.16);
   transition: transform 0.35s cubic-bezier(0.22, 1.4, 0.36, 1), background-color 0.35s ease;
 }
 
 .bloom-dot.half {
   background: #f6b6cc;
-  transform: scale(0.92);
+  transform: scale(0.96);
 }
 
 .bloom-dot.full {
   background: #f57aa5;
-  transform: scale(1.22);
-  box-shadow: 0 0 8px rgba(245, 122, 165, 0.65);
+  transform: scale(1.24);
+  box-shadow: 0 0 10px rgba(245, 122, 165, 0.72), inset 0 -2px 2px rgba(200, 60, 110, 0.35);
 }
 
 .gentle-hint {
   position: absolute;
-  bottom: calc(34px + var(--safe-bottom));
+  bottom: calc(28px + var(--safe-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: 25;
@@ -445,8 +570,8 @@ body.time-night #screen-pond {
   border-radius: 999px;
   background: var(--surface);
   color: var(--text-main);
-  font-size: 0.98rem;
-  font-weight: 700;
+  font-size: 0.96rem;
+  font-weight: 800;
   box-shadow: var(--shadow-soft);
   pointer-events: none;
   transition: opacity 0.6s ease;
@@ -458,7 +583,7 @@ body.time-night #screen-pond {
 
 .pond-celebration {
   position: absolute;
-  top: 46%;
+  top: 48%;
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 28;
@@ -489,8 +614,9 @@ body.time-night #screen-pond {
 }
 
 .pond-celebration-text {
-  font-size: 1.05rem;
+  font-size: 1.04rem;
   font-weight: 800;
+  text-align: center;
 }
 
 @keyframes celebPop {
@@ -498,11 +624,24 @@ body.time-night #screen-pond {
   100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 
-/* GAME 2: HOMES FOR LITTLE VISITORS */
+/* SCREEN 3: HOMES FOR LITTLE VISITORS (seamless full-height rolling backdrop, zero hard straight edge!) */
 #screen-homes {
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 44%, var(--grass-back) 64%, var(--grass-front) 100%);
+  background: var(--sky-top);
+}
+
+.homes-sky-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.homes-sky-backdrop svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .visitor-picker {
@@ -524,7 +663,7 @@ body.time-night #screen-pond {
   height: 56px;
   border-radius: 50%;
   border: 3px solid transparent;
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.56);
   padding: 4px;
   cursor: pointer;
   display: flex;
@@ -540,7 +679,7 @@ body.time-night .visitor-chip {
 .visitor-chip.selected {
   border-color: var(--accent);
   transform: scale(1.06);
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .visitor-chip svg {
@@ -552,38 +691,17 @@ body.time-night .visitor-chip {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
-}
-
-.homes-sky-backdrop {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.homes-sky-backdrop svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.homes-ground {
-  position: absolute;
-  left: -10%;
-  right: -10%;
-  bottom: -24px;
-  height: 36%;
-  background: radial-gradient(ellipse at 50% 35%, var(--grass-mid) 0%, var(--grass-front) 78%);
-  border-radius: 50% 50% 0 0;
+  z-index: 4;
+  overflow: visible;
 }
 
 .homes-house-wrap {
   position: absolute;
-  left: 50%;
-  bottom: 10%;
+  left: 56%;
+  bottom: 4%;
   transform: translateX(-44%);
-  width: 240px;
-  height: 230px;
+  width: min(250px, 60vw);
+  height: min(240px, 34dvh);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -597,25 +715,24 @@ body.time-night .visitor-chip {
 }
 
 .part-float-in {
-  animation: partFloatIn 0.55s cubic-bezier(0.22, 1.32, 0.36, 1) both;
+  animation: partFloatIn 0.56s cubic-bezier(0.22, 1.35, 0.36, 1) both;
   transform-box: fill-box;
   transform-origin: center;
 }
 
 @keyframes partFloatIn {
-  0% { opacity: 0; transform: translateY(-28px) scale(0.84); }
-  70% { opacity: 1; transform: translateY(3px) scale(1.04); }
+  0% { opacity: 0; transform: translateY(-30px) scale(0.84); }
+  70% { opacity: 1; transform: translateY(3px) scale(1.05); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .homes-visitor-wrap {
   position: absolute;
-  left: 10%;
-  bottom: 10%;
-  width: 106px;
-  height: 106px;
+  left: 11%;
+  bottom: 4%;
+  width: min(104px, 25vw);
+  height: min(104px, 15.5dvh);
   z-index: 8;
-  transition: transform 0.6s cubic-bezier(0.22, 1.2, 0.36, 1);
 }
 
 .homes-visitor-wrap svg {
@@ -628,6 +745,10 @@ body.time-night .visitor-chip {
   animation: visitorArrive 0.9s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
 }
 
+.homes-visitor-wrap.hop {
+  animation: visitorHop 0.45s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
 .homes-visitor-wrap.celebrating {
   animation: visitorCheer 0.58s ease-in-out infinite;
 }
@@ -638,6 +759,11 @@ body.time-night .visitor-chip {
   60% { transform: translateX(-20px) translateY(0); }
   82% { transform: translateX(-6px) translateY(-6px); }
   100% { opacity: 1; transform: translateX(0) translateY(0); }
+}
+
+@keyframes visitorHop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-16px) scale(1.06); }
 }
 
 @keyframes visitorCheer {
@@ -654,8 +780,8 @@ body.time-night .visitor-chip {
 
 .sparkle-piece {
   position: absolute;
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
   animation: sparkleBurst 0.9s ease-out forwards;
 }
@@ -665,17 +791,21 @@ body.time-night .visitor-chip {
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.1); }
 }
 
-/* Bottom one-handed tray */
+/* Soft floating translucent tray (blends gently over rolling meadow with NO hard straight background cut!) */
 .homes-tray {
   position: relative;
   z-index: 22;
+  margin: 0 10px calc(10px + var(--safe-bottom));
   background: var(--surface-strong);
-  border-radius: 30px 30px 0 0;
-  padding: 14px 14px calc(16px + var(--safe-bottom));
-  box-shadow: 0 -8px 28px rgba(32, 52, 42, 0.16);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: 30px;
+  padding: 14px 14px 14px;
+  box-shadow: 0 -4px 28px rgba(24, 52, 38, 0.16), 0 10px 26px rgba(18, 36, 28, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 11px;
 }
 
 .part-tabs {
@@ -686,7 +816,7 @@ body.time-night .visitor-chip {
 
 .part-tab {
   border: 2px solid transparent;
-  background: rgba(130, 160, 145, 0.14);
+  background: rgba(125, 160, 145, 0.15);
   color: var(--text-main);
   border-radius: 18px;
   padding: 8px 4px;
@@ -702,11 +832,11 @@ body.time-night .visitor-chip {
 }
 
 .part-tab:active {
-  transform: scale(0.94);
+  transform: scale(0.92);
 }
 
 .part-tab.active {
-  background: rgba(240, 156, 103, 0.22);
+  background: rgba(240, 149, 90, 0.22);
   border-color: var(--accent);
 }
 
@@ -740,9 +870,9 @@ body.time-night .visitor-chip {
 
 .choice-card {
   border: 3px solid transparent;
-  background: rgba(130, 160, 145, 0.14);
+  background: rgba(125, 160, 145, 0.15);
   border-radius: 22px;
-  height: 88px;
+  height: 86px;
   padding: 8px;
   cursor: pointer;
   display: flex;
@@ -750,29 +880,30 @@ body.time-night .visitor-chip {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  transition: transform 0.16s ease, border-color 0.2s ease, background-color 0.2s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1.4, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease;
   color: var(--text-main);
   font-family: inherit;
   font-size: 0.76rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .choice-card:active {
-  transform: scale(0.93);
+  transform: scale(0.92);
 }
 
 .choice-card.selected {
   border-color: var(--accent);
-  background: rgba(240, 156, 103, 0.2);
+  background: rgba(240, 149, 90, 0.22);
+  box-shadow: 0 4px 12px rgba(216, 114, 61, 0.18);
 }
 
 .choice-card svg {
   width: 54px;
-  height: 50px;
+  height: 48px;
 }
 
 .homes-action-row {
-  min-height: 56px;
+  min-height: 54px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -780,20 +911,20 @@ body.time-night .visitor-chip {
 
 .done-btn {
   width: 100%;
-  height: 56px;
+  height: 54px;
   border: none;
   border-radius: 999px;
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
   color: #fffdf8;
   font-family: inherit;
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   font-weight: 800;
   letter-spacing: 0.01em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 6px 18px rgba(217, 122, 71, 0.35);
+  box-shadow: 0 6px 18px rgba(216, 114, 61, 0.36), inset 0 2px 0 rgba(255, 255, 255, 0.32);
   cursor: pointer;
   animation: buttonRise 0.35s ease-out forwards;
 }
@@ -807,14 +938,82 @@ body.time-night .visitor-chip {
   transform: scale(0.96);
 }
 
+/* LANDSCAPE SUPPORT ON EVERY SCREEN (rotate freely, nothing cut off!) */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pond-bloom-dots {
+    top: calc(16px + var(--safe-top));
+  }
+
+  .gentle-hint {
+    bottom: calc(14px + var(--safe-bottom));
+  }
+
+  #screen-homes {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .homes-stage {
+    flex: 1 1 54%;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .homes-house-wrap {
+    left: 56%;
+    bottom: 8%;
+    width: min(230px, 34vw);
+    height: min(220px, 72dvh);
+  }
+
+  .homes-visitor-wrap {
+    left: 10%;
+    bottom: 10%;
+    width: min(98px, 15vw);
+    height: min(98px, 34dvh);
+  }
+
+  .visitor-picker {
+    top: calc(14px + var(--safe-top));
+    left: 27%;
+  }
+
+  .homes-tray {
+    flex: 0 0 min(44%, 360px);
+    margin: calc(68px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) 6px;
+    padding: 12px;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .choice-card {
+    height: 70px;
+    padding: 5px;
+  }
+
+  .choice-card svg {
+    width: 44px;
+    height: 38px;
+  }
+
+  .homes-action-row {
+    min-height: 46px;
+  }
+
+  .done-btn {
+    height: 46px;
+    font-size: 0.98rem;
+  }
+}
+
 /* SETTINGS MODAL */
 .modal-backdrop {
   position: absolute;
   inset: 0;
   z-index: 60;
-  background: rgba(24, 38, 36, 0.42);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(20, 34, 34, 0.44);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -826,11 +1025,12 @@ body.time-night .visitor-chip {
   max-width: 310px;
   background: var(--surface-strong);
   color: var(--text-main);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
   border-radius: 30px;
   padding: 24px 22px;
-  box-shadow: 0 18px 48px rgba(15, 28, 28, 0.28);
+  box-shadow: 0 18px 48px rgba(14, 26, 26, 0.3);
   text-align: center;
-  animation: popIn 0.28s ease-out;
+  animation: buttonRise 0.25s ease-out;
 }
 
 .modal-card h2 {
@@ -874,6 +1074,6 @@ body.time-night .visitor-chip {
 }
 
 .calm-btn {
-  background: rgba(125, 160, 145, 0.2);
+  background: rgba(125, 160, 145, 0.22);
   color: var(--text-main);
 }

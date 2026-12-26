@@ -1,5 +1,5 @@
-/* Offline cache for Little Glow World — works without internet after the first visit */
-var CACHE_NAME = 'little-glow-world-v3';
+/* Offline cache for Little Glow World — works without internet after the first visit, and updates cleanly when online */
+var CACHE_NAME = 'little-glow-world-v5';
 var ASSETS = [
   './',
   './index.html',
@@ -19,7 +19,16 @@ var ASSETS = [
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(ASSETS);
+      return Promise.all(
+        ASSETS.map(function (url) {
+          return fetch(new Request(url, { cache: 'reload' })).then(function (res) {
+            if (res && res.ok) return cache.put(url, res);
+            return cache.add(url);
+          }).catch(function () {
+            return cache.add(url);
+          });
+        })
+      );
     }).then(function () {
       return self.skipWaiting();
     })
@@ -43,18 +52,17 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('fetch', function (event) {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then(function (cached) {
-      if (cached) return cached;
-      return fetch(event.request).then(function (response) {
-        if (!response || response.status !== 200 || response.type !== 'basic') {
-          return response;
-        }
+    fetch(event.request).then(function (response) {
+      if (response && response.status === 200 && response.type === 'basic') {
         var copy = response.clone();
         caches.open(CACHE_NAME).then(function (cache) {
           cache.put(event.request, copy);
         });
-        return response;
-      }).catch(function () {
+      }
+      return response;
+    }).catch(function () {
+      return caches.match(event.request).then(function (cached) {
+        if (cached) return cached;
         if (event.request.mode === 'navigate') {
           return caches.match('./index.html');
         }

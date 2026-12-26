@@ -126,11 +126,17 @@
     if (celebrating) return;
     var choice = Number(e.currentTarget.getAttribute('data-choice'));
     draft[activePart] = choice;
-    global.GlowAudio.playWaterChime(0.35 + choice * 0.25);
+    global.GlowAudio.playWoodTap(0.25 + choice * 0.25);
     renderHouse(activePart);
     renderChoices();
     updateTabs();
-    burstSparkles(52, 54, 7);
+    burstSparkles(52, 54, 9);
+    // Give the visitor a happy little hop on every piece picked!
+    if (visitorWrap) {
+      visitorWrap.classList.remove('entering', 'hop', 'celebrating');
+      void visitorWrap.offsetWidth;
+      visitorWrap.classList.add('hop');
+    }
   }
 
   function renderPicker() {
@@ -160,7 +166,7 @@
         if (celebrating) return;
         var chosen = ev.currentTarget.getAttribute('data-visitor');
         if (chosen === currentVisitor) return;
-        global.GlowAudio.playSoftPop();
+        global.GlowAudio.playWoodTap(0.6);
         loadVisitor(chosen, true);
       });
     }
@@ -196,12 +202,12 @@
     celebrating = true;
 
     global.GlowState.setHome(stateRef, currentVisitor, draft);
-    global.GlowAudio.playCelebrate();
+    global.GlowAudio.playHouseTune();
 
     // Visitor celebrates joyfully without suitcase (home is ready!)
     renderVisitor(false, 'celebrating');
-    burstSparkles(50, 48, 16);
-    burstSparkles(26, 68, 10);
+    burstSparkles(52, 48, 18);
+    burstSparkles(26, 68, 12);
 
     if (btnDone) btnDone.classList.add('hidden');
 
@@ -211,7 +217,7 @@
       if (callbacks && callbacks.onDone) {
         callbacks.onDone(currentVisitor, isRedecorate);
       }
-    }, 1550);
+    }, 1650);
   }
 
   // Hook tab clicks once
@@ -221,7 +227,7 @@
       var part = ev.currentTarget.getAttribute('data-part');
       if (part === activePart) return;
       activePart = part;
-      global.GlowAudio.playSoftPop();
+      global.GlowAudio.playWoodTap();
       renderChoices();
       updateTabs();
     });

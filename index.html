@@ -58,18 +58,12 @@
         <h1>Little Glow World</h1>
       </div>
 
-      <div id="garden-scene" class="garden-scene">
-        <!-- SVG garden world drawn entirely inside the app -->
+      <div id="garden-scene" class="garden-scene"></div>
+
+      <!-- Subtle floating hint that fades once the user drags -->
+      <div id="garden-drag-hint" class="garden-drag-hint" aria-hidden="true">
+        <span>‹ Drag to explore ›</span>
       </div>
-
-      <!-- Accessible tap targets layered smoothly over pond & house plot -->
-      <button id="hotspot-pond" class="garden-hotspot hotspot-pond" type="button" aria-label="Open Pond Ripples">
-        <span class="hotspot-pill">Pond</span>
-      </button>
-
-      <button id="hotspot-homes" class="garden-hotspot hotspot-homes" type="button" aria-label="Open Visitor Homes">
-        <span class="hotspot-pill" id="homes-pill-label">Build home</span>
-      </button>
 
       <!-- Gentle reward toast when returning with a new gift or house -->
       <div id="garden-toast" class="garden-toast hidden" role="status" aria-live="polite"></div>
@@ -85,13 +79,14 @@
 
     <!-- SCREEN 3: GAME 2 - HOMES FOR LITTLE VISITORS -->
     <section id="screen-homes" class="screen" aria-label="Homes for little visitors" hidden>
+      <!-- Seamless full-screen rolling sky and hills backdrop behind stage & rounded tray -->
+      <div class="homes-sky-backdrop" id="homes-backdrop"></div>
+
       <!-- Visitor selector (shown once all 3 have homes so user can redecorate) -->
       <div id="visitor-picker" class="visitor-picker hidden" aria-label="Choose a visitor to redecorate"></div>
 
       <!-- Live stage showing the visitor + house being built -->
       <div class="homes-stage" id="homes-stage">
-        <div class="homes-sky-backdrop" id="homes-backdrop"></div>
-        <div class="homes-ground"></div>
         <div class="homes-house-wrap" id="homes-house-wrap" aria-label="House preview"></div>
         <div class="homes-visitor-wrap" id="homes-visitor-wrap" aria-label="Visitor"></div>
         <div class="homes-sparkles" id="homes-sparkles" aria-hidden="true"></div>
