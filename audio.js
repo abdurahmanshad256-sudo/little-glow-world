@@ -4,6 +4,9 @@
 
   var ctx = null;
   var masterGain = null;
+  var natureGain = null;
+  var sfxGain = null;
+  var musicGain = null;
   var breezeGain = null;
   var streamGain = null;
   var wheelGain = null;
@@ -15,6 +18,7 @@
 
   var isMuted = false;
   var isNightMode = false;
+  var volumes = { nature: 0.85, sfx: 0.85, music: 0.85 };
   var currentMood = 'garden'; // 'garden' | 'pond' | 'homes' | 'pottery' | 'sky'
   var unlocked = false;
   var lastClaySound = 0;
@@ -29,8 +33,17 @@
     if (!AudioCtx) return null;
     ctx = new AudioCtx();
     masterGain = ctx.createGain();
-    masterGain.gain.value = isMuted ? 0 : 0.78;
+    masterGain.gain.value = (isMuted || document.hidden) ? 0 : 0.82;
     masterGain.connect(ctx.destination);
+    natureGain = ctx.createGain();
+    natureGain.gain.value = volumes.nature;
+    natureGain.connect(masterGain);
+    sfxGain = ctx.createGain();
+    sfxGain.gain.value = volumes.sfx;
+    sfxGain.connect(masterGain);
+    musicGain = ctx.createGain();
+    musicGain.gain.value = volumes.music;
+    musicGain.connect(masterGain);
     return ctx;
   }
 
@@ -51,6 +64,7 @@
   }
 
   function unlock() {
+    if (document.hidden) return;
     var ac = ensureContext();
     if (!ac) return;
     if (ac.state === 'suspended') {
@@ -86,7 +100,7 @@
     breezeGain.gain.value = 0;
     breezeSrc.connect(breezeFilter);
     breezeFilter.connect(breezeGain);
-    breezeGain.connect(masterGain);
+    breezeGain.connect(natureGain);
     breezeSrc.start();
 
     // 2. Soft pond stream & gentle waterfall hush
@@ -101,7 +115,7 @@
     streamGain.gain.value = 0;
     streamSrc.connect(streamFilter);
     streamFilter.connect(streamGain);
-    streamGain.connect(masterGain);
+    streamGain.connect(natureGain);
     streamSrc.start();
 
     // 3. Gentle warm pottery wheel hum (very calm low purr)
@@ -119,7 +133,7 @@
     wheelOsc.connect(wheelLp);
     wheelSub.connect(wheelLp);
     wheelLp.connect(wheelGain);
-    wheelGain.connect(masterGain);
+    wheelGain.connect(sfxGain);
     wheelOsc.start();
     wheelSub.start();
 
@@ -135,7 +149,7 @@
     skyBreezeGain.gain.value = 0;
     skySrc.connect(skyBp);
     skyBp.connect(skyBreezeGain);
-    skyBreezeGain.connect(masterGain);
+    skyBreezeGain.connect(natureGain);
     skySrc.start();
 
     // 5. Soft rolling glass marble hum modulated by contact speed
@@ -150,7 +164,7 @@
     rollGain.gain.value = 0;
     rollSrc.connect(rollFilter);
     rollFilter.connect(rollGain);
-    rollGain.connect(masterGain);
+    rollGain.connect(sfxGain);
     rollSrc.start();
 
     applyMoodMix();
@@ -212,7 +226,7 @@
       g.gain.linearRampToValueAtTime(0.024, t + 0.022);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.135);
       osc.connect(g);
-      g.connect(masterGain);
+      g.connect(natureGain);
       osc.start(t);
       osc.stop(t + 0.145);
     }
@@ -233,7 +247,7 @@
       g.gain.linearRampToValueAtTime(0.009, t + 0.018);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.062);
       osc.connect(g);
-      g.connect(masterGain);
+      g.connect(natureGain);
       osc.start(t);
       osc.stop(t + 0.068);
     }
@@ -253,7 +267,7 @@
     g.gain.linearRampToValueAtTime(0.028, now + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
     osc.connect(g);
-    g.connect(masterGain);
+    g.connect(natureGain);
     osc.start(now);
     osc.stop(now + 0.18);
   }
@@ -277,7 +291,7 @@
     dg.gain.linearRampToValueAtTime(0.075, now + 0.012);
     dg.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
     drop.connect(dg);
-    dg.connect(masterGain);
+    dg.connect(sfxGain);
     drop.start(now);
     drop.stop(now + 0.16);
 
@@ -289,7 +303,7 @@
     cg.gain.linearRampToValueAtTime(0.085, now + 0.025);
     cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
     chime.connect(cg);
-    cg.connect(masterGain);
+    cg.connect(musicGain);
     chime.start(now + 0.01);
     chime.stop(now + 0.76);
 
@@ -307,7 +321,7 @@
       sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
       splash.connect(bp);
       bp.connect(sg);
-      sg.connect(masterGain);
+      sg.connect(sfxGain);
       splash.start(now);
       splash.stop(now + 0.2);
     }
@@ -334,7 +348,7 @@
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
     src.connect(lp);
     lp.connect(g);
-    g.connect(masterGain);
+    g.connect(sfxGain);
     src.start(now);
     src.stop(now + 0.16);
   }
@@ -361,7 +375,7 @@
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
     src.connect(bp);
     bp.connect(g);
-    g.connect(masterGain);
+    g.connect(sfxGain);
     src.start(now);
     src.stop(now + 0.15);
   }
@@ -387,7 +401,7 @@
       g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
       osc.connect(g);
       over.connect(g);
-      g.connect(masterGain);
+      g.connect(musicGain);
       osc.start(t);
       over.start(t);
       osc.stop(t + 1.25);
@@ -414,7 +428,7 @@
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
     osc.connect(lp);
     lp.connect(g);
-    g.connect(masterGain);
+    g.connect(sfxGain);
     osc.start(now);
     osc.stop(now + 0.16);
     if (typeof pitchHint === 'number') {
@@ -426,7 +440,7 @@
       bg.gain.linearRampToValueAtTime(0.04, now + 0.032);
       bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
       bell.connect(bg);
-      bg.connect(masterGain);
+      bg.connect(musicGain);
       bell.start(now + 0.02);
       bell.stop(now + 0.36);
     }
@@ -452,7 +466,7 @@
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
       osc.connect(g);
       over.connect(g);
-      g.connect(masterGain);
+      g.connect(musicGain);
       osc.start(t);
       over.start(t);
       osc.stop(t + 0.68);
@@ -476,7 +490,7 @@
       gain.gain.linearRampToValueAtTime(0.072, t + 0.025);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.92);
       osc.connect(gain);
-      gain.connect(masterGain);
+      gain.connect(musicGain);
       osc.start(t);
       osc.stop(t + 0.96);
     }
@@ -498,7 +512,7 @@
       gain.gain.linearRampToValueAtTime(0.072, t + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.05);
       osc.connect(gain);
-      gain.connect(masterGain);
+      gain.connect(musicGain);
       osc.start(t);
       osc.stop(t + 1.1);
     }
@@ -523,7 +537,7 @@
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
       src.connect(bp);
       bp.connect(g);
-      g.connect(masterGain);
+      g.connect(sfxGain);
       src.start(now);
       src.stop(now + 0.42);
       return;
@@ -538,7 +552,7 @@
       cg.gain.linearRampToValueAtTime(0.06, now + 0.015);
       cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.88);
       ch.connect(cg);
-      cg.connect(masterGain);
+      cg.connect(sfxGain);
       ch.start(now);
       ch.stop(now + 0.92);
       return;
@@ -553,7 +567,7 @@
       fg.gain.linearRampToValueAtTime(0.062, now + 0.014);
       fg.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
       fl.connect(fg);
-      fg.connect(masterGain);
+      fg.connect(sfxGain);
       fl.start(now);
       fl.stop(now + 0.48);
       return;
@@ -565,7 +579,7 @@
       wbp.frequency.exponentialRampToValueAtTime(kind === 'balloon' ? 680 : (kind === 'windmill' ? 320 : 480), now + 0.42);
       var wg = ac.createGain();
       wg.gain.setValueAtTime(0.0001, now); wg.gain.linearRampToValueAtTime(0.06, now + 0.08); wg.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
-      ws.connect(wbp); wbp.connect(wg); wg.connect(masterGain); ws.start(now); ws.stop(now + 0.52);
+      ws.connect(wbp); wbp.connect(wg); wg.connect(sfxGain); ws.start(now); ws.stop(now + 0.52);
       return;
     }
     if (kind === 'well') { playWaterChime(0.55, false); return; }
@@ -574,21 +588,21 @@
       var co = ac.createOscillator(), cg2 = ac.createGain();
       co.type = 'sine'; co.frequency.setValueAtTime(190, now); co.frequency.exponentialRampToValueAtTime(160, now + 0.25);
       cg2.gain.setValueAtTime(0.0001, now); cg2.gain.linearRampToValueAtTime(0.045, now + 0.05); cg2.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
-      co.connect(cg2); cg2.connect(masterGain); co.start(now); co.stop(now + 0.32);
+      co.connect(cg2); cg2.connect(sfxGain); co.start(now); co.stop(now + 0.32);
       return;
     }
     if (kind === 'bee') {
       var bo = ac.createOscillator(), bg2 = ac.createGain();
       bo.type = 'triangle'; bo.frequency.setValueAtTime(220, now); bo.frequency.linearRampToValueAtTime(248, now + 0.14); bo.frequency.linearRampToValueAtTime(215, now + 0.26);
       bg2.gain.setValueAtTime(0.0001, now); bg2.gain.linearRampToValueAtTime(0.032, now + 0.04); bg2.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
-      bo.connect(bg2); bg2.connect(masterGain); bo.start(now); bo.stop(now + 0.3);
+      bo.connect(bg2); bg2.connect(sfxGain); bo.start(now); bo.stop(now + 0.3);
       return;
     }
     if (kind === 'butterfly') {
       var bch = ac.createOscillator(), bfg = ac.createGain();
       bch.type = 'sine'; bch.frequency.setValueAtTime(880, now); bch.frequency.exponentialRampToValueAtTime(1174.66, now + 0.16);
       bfg.gain.setValueAtTime(0.0001, now); bfg.gain.linearRampToValueAtTime(0.048, now + 0.02); bfg.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
-      bch.connect(bfg); bfg.connect(masterGain); bch.start(now); bch.stop(now + 0.42);
+      bch.connect(bfg); bfg.connect(sfxGain); bch.start(now); bch.stop(now + 0.42);
       return;
     }
     var notes = [587.33, 880.0];
@@ -602,7 +616,7 @@
       vg.gain.linearRampToValueAtTime(0.065, t + 0.018);
       vg.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
       v.connect(vg);
-      vg.connect(masterGain);
+      vg.connect(sfxGain);
       v.start(t);
       v.stop(t + 0.26);
     }
@@ -622,7 +636,7 @@
     gain.gain.linearRampToValueAtTime(0.08, now + 0.014);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
     osc.connect(gain);
-    gain.connect(masterGain);
+    gain.connect(sfxGain);
     osc.start(now);
     osc.stop(now + 0.16);
   }
@@ -640,7 +654,7 @@
     gain.gain.linearRampToValueAtTime(0.055, now + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
     osc.connect(gain);
-    gain.connect(masterGain);
+    gain.connect(sfxGain);
     osc.start(now);
     osc.stop(now + 0.26);
   }
@@ -666,7 +680,7 @@
     g.gain.linearRampToValueAtTime(vol || 0.08, t + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.65));
     osc.connect(g);
-    g.connect(masterGain);
+    g.connect(musicGain);
     osc.start(t);
     osc.stop(t + (dur || 0.65) + 0.04);
   }
@@ -696,7 +710,7 @@
     g.gain.linearRampToValueAtTime(0.11, now + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
     osc.connect(g);
-    g.connect(masterGain);
+    g.connect(sfxGain);
     osc.start(now);
     osc.stop(now + 0.38);
     playSkyNote(f * 2.0, 'sine', 0.04, 0.42, 0.01);
@@ -726,7 +740,7 @@
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
     src.connect(bp);
     bp.connect(g);
-    g.connect(masterGain);
+    g.connect(sfxGain);
     src.start(now);
     src.stop(now + 0.35);
   }
@@ -751,7 +765,7 @@
     g.gain.linearRampToValueAtTime(0.055, now + 0.06);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.52);
     osc.connect(g);
-    g.connect(masterGain);
+    g.connect(sfxGain);
     osc.start(now);
     osc.stop(now + 0.55);
   }
@@ -812,7 +826,7 @@
     g.gain.setValueAtTime(0.0001, now);
     g.gain.linearRampToValueAtTime(0.042, now + 0.03);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-    src.connect(bp); bp.connect(g); g.connect(masterGain);
+    src.connect(bp); bp.connect(g); g.connect(sfxGain);
     src.start(now); src.stop(now + 0.2);
   }
 
@@ -833,7 +847,7 @@
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.068, t + 0.015);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
-      osc.connect(g); g.connect(masterGain);
+      osc.connect(g); g.connect(sfxGain);
       osc.start(t); osc.stop(t + 0.18);
     }
   }
@@ -853,15 +867,29 @@
     playWoodTap(kind === 'chair' ? 0.52 : 0.42);
   }
 
+  function setVolumes(v) {
+    if (!v || typeof v !== 'object') return;
+    var clamp = function (x) { var n = Number(x); return isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.85; };
+    volumes.nature = clamp(v.nature);
+    volumes.sfx = clamp(v.sfx);
+    volumes.music = clamp(v.music);
+    if (ctx && natureGain && sfxGain && musicGain) {
+      var now = ctx.currentTime;
+      natureGain.gain.setTargetAtTime(volumes.nature, now, 0.04);
+      sfxGain.gain.setTargetAtTime(volumes.sfx, now, 0.04);
+      musicGain.gain.setTargetAtTime(volumes.music, now, 0.04);
+    }
+  }
+
   function setMuted(muted) {
     isMuted = Boolean(muted);
     if (masterGain && ctx) {
-      masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.78, ctx.currentTime, 0.05);
+      masterGain.gain.setTargetAtTime((isMuted || document.hidden) ? 0 : 0.82, ctx.currentTime, 0.04);
     }
     if (isMuted && rollGain && ctx) {
-      rollGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+      rollGain.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
     }
-    if (!isMuted) unlock();
+    if (!isMuted && !document.hidden) unlock();
   }
 
   function setNightMode(night) { isNightMode = Boolean(night); }
@@ -870,18 +898,42 @@
     if (mood !== 'garden' && mood !== 'pond' && mood !== 'homes' && mood !== 'pottery' && mood !== 'sky') mood = 'garden';
     currentMood = mood;
     applyMoodMix();
-    if (unlocked) scheduleMoodEvent();
+    if (unlocked && !document.hidden) scheduleMoodEvent();
+  }
+
+  function pauseAllAudio() {
+    if (ambientTimer) { clearTimeout(ambientTimer); ambientTimer = null; }
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    try {
+      if (rollGain) rollGain.gain.setValueAtTime(0, now);
+      if (masterGain) masterGain.gain.setValueAtTime(0, now);
+    } catch (e) {}
+    ctx.suspend().catch(function () {});
+  }
+
+  function resumeAllAudio() {
+    if (!ctx || document.hidden || isMuted || !unlocked) return;
+    ctx.resume().then(function () {
+      if (document.hidden || isMuted) { pauseAllAudio(); return; }
+      if (masterGain) masterGain.gain.setTargetAtTime(0.82, ctx.currentTime, 0.08);
+      applyMoodMix();
+      scheduleMoodEvent();
+    }).catch(function () {});
   }
 
   document.addEventListener('visibilitychange', function () {
-    if (!ctx) return;
-    if (document.hidden) ctx.suspend().catch(function () {});
-    else if (!isMuted && unlocked) ctx.resume().catch(function () {});
+    if (document.hidden) pauseAllAudio();
+    else resumeAllAudio();
   });
+  window.addEventListener('pagehide', pauseAllAudio);
+  window.addEventListener('freeze', pauseAllAudio);
+  window.addEventListener('pageshow', resumeAllAudio);
 
   global.GlowAudio = {
     unlock: unlock,
     setMuted: setMuted,
+    setVolumes: setVolumes,
     setNightMode: setNightMode,
     setMood: setMood,
     playWaterChime: playWaterChime,

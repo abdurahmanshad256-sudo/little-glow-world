@@ -10,6 +10,7 @@
   var VALID_SKY_PIECES = ['windmill', 'bell', 'cloud', 'tunnel'];
   var SKY_SLOTS = 3;
   var MAX_MY_FISH = 6;
+  var VALID_TIME_MODES = ['auto', 'dawn', 'day', 'sunset', 'night'];
   var VALID_HOME_OUT_TYPES = ['block', 'roof_acorn', 'roof_leaf', 'roof_berry', 'roof_rainbow', 'door_arch', 'door_round', 'door_petal', 'window_round', 'window_square', 'chimney'];
   var VALID_HOME_IN_TYPES = ['bed', 'chair', 'table', 'lamp', 'rug', 'plant'];
 
@@ -27,6 +28,12 @@
   function defaultState() {
     return {
       muted: false,
+      timeMode: 'auto', // 'auto' | 'dawn' | 'day' | 'sunset' | 'night'
+      volumes: {
+        nature: 0.85,
+        sfx: 0.85,
+        music: 0.85
+      },
       decorations: [], // { type: 'flower'|'mushroom'|'lantern', variant: 0|1|2, slot: 0..19 }
       homes: {
         snail: null,
@@ -199,7 +206,10 @@
         color: sanitizeHex(it.color, it.type === 'block' ? '#f3e5c7' : (it.type.indexOf('roof') === 0 ? '#de6d67' : '#a87046'))
       });
     }
-    return items.length > 0 ? { items: items } : null;
+    if (items.length === 0) {
+      return data.cleared ? { items: [], cleared: true } : null;
+    }
+    return { items: items };
   }
 
   function sanitizeHomeRoom(data) {
@@ -233,6 +243,18 @@
 
       var state = defaultState();
       state.muted = Boolean(parsed.muted);
+      state.timeMode = VALID_TIME_MODES.indexOf(parsed.timeMode) >= 0 ? parsed.timeMode : 'auto';
+      if (parsed.volumes && typeof parsed.volumes === 'object') {
+        var clampVol = function (v, def) {
+          var n = Number(v);
+          return isFinite(n) ? Math.max(0, Math.min(1, n)) : def;
+        };
+        state.volumes = {
+          nature: clampVol(parsed.volumes.nature, 0.85),
+          sfx: clampVol(parsed.volumes.sfx, 0.85),
+          music: clampVol(parsed.volumes.music, 0.85)
+        };
+      }
 
       if (Array.isArray(parsed.decorations)) {
         var usedSlots = {};
@@ -725,11 +747,71 @@
     }
   }
 
+  function setTimeMode(state, mode) {
+    state.timeMode = VALID_TIME_MODES.indexOf(mode) >= 0 ? mode : 'auto';
+    saveState(state);
+    return state.timeMode;
+  }
+
+  function setVolume(state, kind, val) {
+    if (!state.volumes || typeof state.volumes !== 'object') {
+      state.volumes = { nature: 0.85, sfx: 0.85, music: 0.85 };
+    }
+    if (kind !== 'nature' && kind !== 'sfx' && kind !== 'music') return;
+    var n = Number(val);
+    state.volumes[kind] = isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.85;
+    saveState(state);
+  }
+
+  // Selective clears — NEVER affect unrelated data and NEVER let replaying double-give glow drops unless Tree is reset!
+  function clearHomes(state) {
+    state.homes = { snail: null, ladybird: null, hedgehog: null };
+    state.homeCustom = { snail: null, ladybird: null, hedgehog: null };
+    state.homeRooms = { snail: null, ladybird: null, hedgehog: null };
+    saveState(state);
+    return state;
+  }
+
+  function clearFish(state) {
+    state.myFish = [];
+    saveState(state);
+    return state;
+  }
+
+  function clearPottery(state) {
+    state.pots = [];
+    saveState(state);
+    return state;
+  }
+
+  function clearStars(state) {
+    state.ducklingStars = {};
+    state.potteryStars = {};
+    state.skyStars = {};
+    saveState(state);
+    return state;
+  }
+
+  function clearTreeRewards(state) {
+    state.glowDrops = 0;
+    state.glowMigrated = true;
+    state.glowCredits = defaultState().glowCredits;
+    state.rewardsSeen = {};
+    state.festivalOn = false;
+    state.skyUseGoldMarble = false;
+    pendingFlight.drops = 0;
+    pendingFlight.unlocked = [];
+    saveState(state);
+    return state;
+  }
+
   function resetAll() {
     var fresh = defaultState();
     fresh.glowMigrated = true;
     var current = loadState();
     fresh.muted = current.muted;
+    fresh.timeMode = current.timeMode;
+    fresh.volumes = current.volumes;
     pendingFlight.drops = 0;
     pendingFlight.unlocked = [];
     saveState(fresh);
@@ -742,6 +824,7 @@
     SKY_SLOTS: SKY_SLOTS,
     MAX_MY_FISH: MAX_MY_FISH,
     VISITOR_ORDER: VISITOR_ORDER,
+    VALID_TIME_MODES: VALID_TIME_MODES,
     REWARD_MILESTONES: REWARD_MILESTONES,
     load: loadState,
     save: saveState,
@@ -767,6 +850,13 @@
     getTreeStage: getTreeStage,
     getNextMilestone: getNextMilestone,
     takePendingFlight: takePendingFlight,
+    setTimeMode: setTimeMode,
+    setVolume: setVolume,
+    clearHomes: clearHomes,
+    clearFish: clearFish,
+    clearPottery: clearPottery,
+    clearStars: clearStars,
+    clearTreeRewards: clearTreeRewards,
     resetAll: resetAll
   };
 })(window);

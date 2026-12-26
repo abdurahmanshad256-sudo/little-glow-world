@@ -206,8 +206,9 @@
     <section id="screen-homes" class="screen" aria-label="Homes for little visitors" hidden>
       <div class="homes-sky-backdrop" id="homes-backdrop"></div>
 
-      <!-- Top-center Outside | Inside mode switcher (safely clear of < Garden and Mute) -->
+      <!-- Top-center visitor picker + Outside | Inside mode switcher (completely clear of canvas, < Garden and Mute!) -->
       <div class="home-top-center">
+        <div id="visitor-picker" class="visitor-picker-bar" aria-label="Choose a visitor"></div>
         <div class="pond-mode-switch" role="group" aria-label="Home mode">
           <button id="btn-home-mode-out" class="pond-mode-btn active" type="button">Outside</button>
           <button id="btn-home-mode-in" class="pond-mode-btn" type="button">Inside</button>
@@ -215,8 +216,6 @@
       </div>
 
       <div class="homes-left">
-        <div id="visitor-picker" class="visitor-picker" aria-label="Choose a visitor"></div>
-
         <div id="home-outside-view" class="home-canvas-wrap">
           <canvas id="home-out-canvas" class="home-stage-canvas"></canvas>
         </div>
@@ -511,20 +510,80 @@
       </div>
     </div>
 
-    <!-- SETTINGS MODAL -->
+    <!-- SETTINGS MODAL (Compact 3-tab layout for short landscape screens) -->
     <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-      <div class="modal-card">
-        <h2 id="settings-title">Garden</h2>
-
-        <div id="settings-main" class="modal-body">
-          <button id="btn-ask-reset" class="soft-btn danger-btn" type="button">Start garden again</button>
-          <button id="btn-close-settings" class="soft-btn calm-btn" type="button">Close</button>
+      <div class="modal-card settings-card">
+        <div class="settings-head">
+          <h2 id="settings-title">Settings</h2>
+          <div class="settings-tabs" role="tablist" aria-label="Settings tabs">
+            <button id="set-tab-time" class="set-tab-btn active" type="button" role="tab" aria-selected="true">Time</button>
+            <button id="set-tab-sound" class="set-tab-btn" type="button" role="tab" aria-selected="false">Sound</button>
+            <button id="set-tab-clear" class="set-tab-btn" type="button" role="tab" aria-selected="false">Clear</button>
+          </div>
+          <button id="btn-close-settings" class="mini-pill-btn" type="button" aria-label="Close">×</button>
         </div>
 
-        <div id="settings-confirm" class="modal-body hidden">
-          <p class="confirm-text">Clear your flowers, lanterns, homes, pots and sky paths?</p>
-          <button id="btn-confirm-reset" class="soft-btn danger-btn" type="button">Yes, start again</button>
-          <button id="btn-cancel-reset" class="soft-btn calm-btn" type="button">Keep my garden</button>
+        <!-- TAB 1: TIME -->
+        <div id="set-panel-time" class="settings-panel">
+          <p class="settings-note">Choose the sky colour. Auto follows your phone clock.</p>
+          <div class="time-pills-row" role="group" aria-label="Sky time">
+            <button class="time-pill-btn active" data-time-mode="auto" type="button">Auto</button>
+            <button class="time-pill-btn" data-time-mode="dawn" type="button">Dawn</button>
+            <button class="time-pill-btn" data-time-mode="day" type="button">Day</button>
+            <button class="time-pill-btn" data-time-mode="sunset" type="button">Sunset</button>
+            <button class="time-pill-btn" data-time-mode="night" type="button">Night</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: SOUND -->
+        <div id="set-panel-sound" class="settings-panel hidden">
+          <div class="vol-row">
+            <label for="vol-nature">Nature</label>
+            <input id="vol-nature" type="range" min="0" max="100" value="85" />
+            <span id="vol-nature-pct" class="vol-pct">85%</span>
+          </div>
+          <div class="vol-row">
+            <label for="vol-sfx">Game sounds</label>
+            <input id="vol-sfx" type="range" min="0" max="100" value="85" />
+            <span id="vol-sfx-pct" class="vol-pct">85%</span>
+          </div>
+          <div class="vol-row">
+            <label for="vol-music">Music &amp; tunes</label>
+            <input id="vol-music" type="range" min="0" max="100" value="85" />
+            <span id="vol-music-pct" class="vol-pct">85%</span>
+          </div>
+          <div class="vol-mute-row">
+            <button id="btn-settings-mute" class="soft-btn calm-btn set-mute-btn" type="button">Mute all: Off</button>
+          </div>
+        </div>
+
+        <!-- TAB 3: CLEAR (separate categories, each asks twice!) -->
+        <div id="set-panel-clear" class="settings-panel hidden">
+          <div id="clear-grid" class="clear-grid">
+            <button class="clear-cat-btn" data-clear-cat="homes" type="button">Homes</button>
+            <button class="clear-cat-btn" data-clear-cat="fish" type="button">Fish</button>
+            <button class="clear-cat-btn" data-clear-cat="pottery" type="button">Pottery</button>
+            <button class="clear-cat-btn" data-clear-cat="stars" type="button">Game stars</button>
+            <button class="clear-cat-btn" data-clear-cat="tree" type="button">Magic Tree</button>
+            <button class="clear-cat-btn clear-all-btn" data-clear-cat="all" type="button">Everything</button>
+          </div>
+          <p class="settings-note clear-safe-note">Clearing one area never touches the others.</p>
+
+          <div id="settings-confirm-step1" class="clear-confirm hidden">
+            <p id="clear-step1-text" class="confirm-text"></p>
+            <div class="clear-btn-row">
+              <button id="btn-clear-cancel1" class="soft-btn calm-btn set-sm-btn" type="button">Cancel</button>
+              <button id="btn-clear-next" class="soft-btn danger-btn set-sm-btn" type="button">Continue</button>
+            </div>
+          </div>
+
+          <div id="settings-confirm-step2" class="clear-confirm hidden">
+            <p id="clear-step2-text" class="confirm-text">Are you really sure? This cannot be undone.</p>
+            <div class="clear-btn-row">
+              <button id="btn-clear-cancel2" class="soft-btn calm-btn set-sm-btn" type="button">Keep it</button>
+              <button id="btn-clear-final" class="soft-btn danger-btn set-sm-btn" type="button">Yes, erase now</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -4,10 +4,15 @@
 
   var state = window.GlowState.load();
   var currentScreen = 'garden';
+  var currentTheme = 'day'; // 'dawn' | 'day' | 'sunset' | 'night'
   var isNight = false;
   var hasRenderedGarden = false;
   var pendingShelfPan = false;
   var toastTimer = null;
+  var navLocked = false;
+  var holdTimer = null;
+  var didHold = false;
+  var pendingClearCat = null;
 
   var screenGarden = document.getElementById('screen-garden');
   var screenPond = document.getElementById('screen-pond');
@@ -43,12 +48,29 @@
   var btnCloseReward = document.getElementById('btn-close-reward');
 
   var modalSettings = document.getElementById('modal-settings');
-  var settingsMain = document.getElementById('settings-main');
-  var settingsConfirm = document.getElementById('settings-confirm');
-  var btnAskReset = document.getElementById('btn-ask-reset');
   var btnCloseSettings = document.getElementById('btn-close-settings');
-  var btnConfirmReset = document.getElementById('btn-confirm-reset');
-  var btnCancelReset = document.getElementById('btn-cancel-reset');
+  var setTabTime = document.getElementById('set-tab-time');
+  var setTabSound = document.getElementById('set-tab-sound');
+  var setTabClear = document.getElementById('set-tab-clear');
+  var setPanelTime = document.getElementById('set-panel-time');
+  var setPanelSound = document.getElementById('set-panel-sound');
+  var setPanelClear = document.getElementById('set-panel-clear');
+  var volNature = document.getElementById('vol-nature');
+  var volSfx = document.getElementById('vol-sfx');
+  var volMusic = document.getElementById('vol-music');
+  var volNaturePct = document.getElementById('vol-nature-pct');
+  var volSfxPct = document.getElementById('vol-sfx-pct');
+  var volMusicPct = document.getElementById('vol-music-pct');
+  var btnSettingsMute = document.getElementById('btn-settings-mute');
+  var clearGrid = document.getElementById('clear-grid');
+  var clearSafeNote = document.querySelector('.clear-safe-note');
+  var confirmStep1 = document.getElementById('settings-confirm-step1');
+  var confirmStep2 = document.getElementById('settings-confirm-step2');
+  var clearStep1Text = document.getElementById('clear-step1-text');
+  var btnClearCancel1 = document.getElementById('btn-clear-cancel1');
+  var btnClearNext = document.getElementById('btn-clear-next');
+  var btnClearCancel2 = document.getElementById('btn-clear-cancel2');
+  var btnClearFinal = document.getElementById('btn-clear-final');
   var metaTheme = document.getElementById('meta-theme-color');
 
   // Uniform non-stretched 2D garden camera (~2 screens wide x 1.5 tall + pinch to zoom!)
@@ -71,33 +93,42 @@
   var glideRaf = null;
   var pinchStartDist = 0, pinchStartZoom = 1, pinchWorldX = 0, pinchWorldY = 0;
 
-  function detectNight() {
+  function detectSkyTheme() {
+    var mode = state.timeMode || 'auto';
+    if (mode !== 'auto') return mode;
     var hour = new Date().getHours();
-    return hour >= 19 || hour < 6;
+    if (hour >= 5 && hour < 8) return 'dawn';
+    if (hour >= 8 && hour < 17) return 'day';
+    if (hour >= 17 && hour < 20) return 'sunset';
+    return 'night';
   }
 
   function updateThemeColor() {
     if (!metaTheme) return;
-    var col = '#519450';
-    if (currentScreen === 'pond') col = isNight ? '#132a40' : '#266f8f';
-    else if (currentScreen === 'pottery') col = isNight ? '#2b2a36' : '#c8ad8d';
-    else if (currentScreen === 'sky') col = isNight ? '#132242' : '#4ca9e8';
-    else col = isNight ? '#172643' : '#72c2ec';
+    var col = '#468a47';
+    if (currentScreen === 'pond') col = isNight ? '#132a40' : (currentTheme === 'sunset' ? '#3d6b86' : '#266f8f');
+    else if (currentScreen === 'pottery') col = isNight ? '#2b2a36' : (currentTheme === 'dawn' ? '#e8c7b8' : '#c8ad8d');
+    else if (currentScreen === 'sky') col = isNight ? '#132242' : (currentTheme === 'sunset' ? '#6b7ab2' : '#4ca9e8');
+    else col = isNight ? '#20345c' : (currentTheme === 'dawn' ? '#78b4e4' : (currentTheme === 'sunset' ? '#5c74b0' : '#56b4e8'));
     metaTheme.setAttribute('content', col);
   }
 
   function applySkyTime() {
-    var nextNight = detectNight();
-    var changed = nextNight !== isNight;
-    isNight = nextNight;
+    var nextTheme = detectSkyTheme();
+    var changed = nextTheme !== currentTheme;
+    currentTheme = nextTheme;
+    isNight = (currentTheme === 'night');
+    document.body.classList.toggle('time-dawn', currentTheme === 'dawn');
+    document.body.classList.toggle('time-day', currentTheme === 'day');
+    document.body.classList.toggle('time-sunset', currentTheme === 'sunset');
     document.body.classList.toggle('time-night', isNight);
-    document.body.classList.toggle('time-day', !isNight);
     updateThemeColor();
     window.GlowAudio.setNightMode(isNight);
 
     if (!hasRenderedGarden || changed) renderGarden();
     if (currentScreen === 'pond' && window.GlowPond) window.GlowPond.setNight(isNight);
-    if (currentScreen === 'homes' && window.GlowHomes) window.GlowHomes.setNight(isNight);
+    if (currentScreen === 'pond' && window.GlowDucklings) window.GlowDucklings.setNight(isNight);
+    if (currentScreen === 'homes' && window.GlowHomes) window.GlowHomes.setNight(currentTheme);
     if (currentScreen === 'pottery' && window.GlowPottery) window.GlowPottery.setNight(isNight);
     if (currentScreen === 'sky' && window.GlowSky) window.GlowSky.setNight(isNight);
   }
@@ -206,11 +237,11 @@
     var hpSky = document.getElementById('hotspot-sky');
     var hpTree = document.getElementById('hotspot-tree');
 
-    if (hpPond) hpPond.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } window.GlowAudio.playWaterChime(0.45, true); showScreen('pond', true); });
-    if (hpHomes) hpHomes.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } window.GlowAudio.playWoodTap(0.5); showScreen('homes', true); });
-    if (hpPottery) hpPottery.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } window.GlowAudio.playWoodTap(0.65); showScreen('pottery', true); });
-    if (hpSky) hpSky.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } window.GlowAudio.playSkyWind(); showScreen('sky', true); });
-    if (hpTree) hpTree.addEventListener('click', function (e) { if (didMoveOrPinch) { e.preventDefault(); return; } openTreeModal(); });
+    if (hpPond) hpPond.addEventListener('click', function (e) { if (didMoveOrPinch || didHold) { e.preventDefault(); return; } window.GlowAudio.playWaterChime(0.45, true); showScreen('pond', true); });
+    if (hpHomes) hpHomes.addEventListener('click', function (e) { if (didMoveOrPinch || didHold) { e.preventDefault(); return; } window.GlowAudio.playWoodTap(0.5); showScreen('homes', true); });
+    if (hpPottery) hpPottery.addEventListener('click', function (e) { if (didMoveOrPinch || didHold) { e.preventDefault(); return; } window.GlowAudio.playWoodTap(0.65); showScreen('pottery', true); });
+    if (hpSky) hpSky.addEventListener('click', function (e) { if (didMoveOrPinch || didHold) { e.preventDefault(); return; } window.GlowAudio.playSkyWind(); showScreen('sky', true); });
+    if (hpTree) hpTree.addEventListener('click', function (e) { if (didMoveOrPinch || didHold) { e.preventDefault(); return; } openTreeModal(); });
 
     var interactive = gardenScene.querySelectorAll('[data-tap]');
     for (var i = 0; i < interactive.length; i++) {
@@ -272,7 +303,7 @@
   }
 
   function onGardenObjectTap(e) {
-    if (didMoveOrPinch) return;
+    if (didMoveOrPinch || didHold) return;
     e.stopPropagation();
     var target = e.currentTarget;
     var kind = target.getAttribute('data-tap');
@@ -317,7 +348,7 @@
 
   function renderGarden() {
     hasRenderedGarden = true;
-    window.GlowArt.renderGardenScene(gardenScene, state, isNight);
+    window.GlowArt.renderGardenScene(gardenScene, state, currentTheme);
     bindGardenWorldEvents();
     layoutGardenWorld();
     syncFestivalUI();
@@ -431,15 +462,25 @@
   }
 
   function applyMuteUI() {
+    window.GlowAudio.setVolumes(state.volumes || { nature: 0.85, sfx: 0.85, music: 0.85 });
     window.GlowAudio.setMuted(state.muted);
     btnMute.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
     btnMute.setAttribute('aria-label', state.muted ? 'Sound off' : 'Sound on');
     iconSoundOn.classList.toggle('hidden', state.muted);
     iconSoundOff.classList.toggle('hidden', !state.muted);
+    if (btnSettingsMute) {
+      btnSettingsMute.textContent = state.muted ? 'Mute all: On' : 'Mute all: Off';
+      btnSettingsMute.classList.toggle('is-muted', state.muted);
+    }
   }
 
   function showScreen(target, pushHistory) {
     if (target === currentScreen) return;
+    if (pushHistory && navLocked) return;
+    if (pushHistory) {
+      navLocked = true;
+      setTimeout(function () { navLocked = false; }, 280);
+    }
     closeSettings();
     closeTreeModal();
     stopGlide();
@@ -490,7 +531,7 @@
     } else if (target === 'pond') {
       openPondModePicker();
     } else if (target === 'homes' && window.GlowHomes) {
-      window.GlowHomes.start(state, isNight, {
+      window.GlowHomes.start(state, currentTheme, {
         onDone: function (visitor, isRedecorate) {
           var pretty = visitor.charAt(0).toUpperCase() + visitor.slice(1);
           showToast(isRedecorate ? pretty + ' home updated' : pretty + ' moved in');
@@ -601,22 +642,181 @@
     }
   }
 
-  function openSettings() { window.GlowAudio.playSoftPop(); settingsMain.classList.remove('hidden'); settingsConfirm.classList.add('hidden'); modalSettings.classList.remove('hidden'); }
-  function closeSettings() { modalSettings.classList.add('hidden'); }
+  /* ---------- COMPACT 3-TAB SETTINGS (Time | Sound | Clear with 2-step confirm) ---------- */
+  function showSettingsTab(tab) {
+    if (setTabTime) { setTabTime.classList.toggle('active', tab === 'time'); setTabTime.setAttribute('aria-selected', tab === 'time' ? 'true' : 'false'); }
+    if (setTabSound) { setTabSound.classList.toggle('active', tab === 'sound'); setTabSound.setAttribute('aria-selected', tab === 'sound' ? 'true' : 'false'); }
+    if (setTabClear) { setTabClear.classList.toggle('active', tab === 'clear'); setTabClear.setAttribute('aria-selected', tab === 'clear' ? 'true' : 'false'); }
+    if (setPanelTime) setPanelTime.classList.toggle('hidden', tab !== 'time');
+    if (setPanelSound) setPanelSound.classList.toggle('hidden', tab !== 'sound');
+    if (setPanelClear) setPanelClear.classList.toggle('hidden', tab !== 'clear');
+    resetClearFlow();
+  }
 
-  // 2D drag + smooth gliding + Pinch-to-Zoom on the garden (never triggers accidental taps!)
+  function syncSettingsUI() {
+    var mode = state.timeMode || 'auto';
+    var timeBtns = document.querySelectorAll('[data-time-mode]');
+    for (var i = 0; i < timeBtns.length; i++) {
+      timeBtns[i].classList.toggle('active', timeBtns[i].getAttribute('data-time-mode') === mode);
+    }
+    var vols = state.volumes || { nature: 0.85, sfx: 0.85, music: 0.85 };
+    var setSlider = function (el, pctEl, v) {
+      var p = Math.round((typeof v === 'number' ? v : 0.85) * 100);
+      if (el) el.value = String(p);
+      if (pctEl) pctEl.textContent = p + '%';
+    };
+    setSlider(volNature, volNaturePct, vols.nature);
+    setSlider(volSfx, volSfxPct, vols.sfx);
+    setSlider(volMusic, volMusicPct, vols.music);
+    if (btnSettingsMute) {
+      btnSettingsMute.textContent = state.muted ? 'Mute all: On' : 'Mute all: Off';
+      btnSettingsMute.classList.toggle('is-muted', state.muted);
+    }
+  }
+
+  function resetClearFlow() {
+    pendingClearCat = null;
+    if (clearGrid) clearGrid.classList.remove('hidden');
+    if (clearSafeNote) clearSafeNote.classList.remove('hidden');
+    if (confirmStep1) confirmStep1.classList.add('hidden');
+    if (confirmStep2) confirmStep2.classList.add('hidden');
+  }
+
+  function getClearMessage(cat) {
+    if (cat === 'homes') return 'Erase all saved visitor homes and inside rooms? Your glow drops, fish, pottery, and stars stay safe. Rebuilding homes will not give those glow drops twice.';
+    if (cat === 'fish') return 'Erase all your painted fish in the pond? Your lily decorations, duckling stars, golden fish reward, and glow drops stay safe.';
+    if (cat === 'pottery') return 'Erase all finished pots from your garden shelf? Your pottery stars and glow drops stay safe. Baking again will not give those glow drops twice.';
+    if (cat === 'stars') return 'Erase your best stars in Duckling Rescue, Pottery Match, and Sky Path? Your glow drops and rewards stay safe. Replaying will not give those glow drops twice.';
+    if (cat === 'tree') return 'Reset the Magic Tree to 0 glow drops and clear unlocked rewards (golden fish, rainbow roof, galaxy paint, golden marble, lantern festival)? Your homes, fish, pots, and stars stay safe.';
+    return 'Erase everything (homes, rooms, fish, pots, decorations, sky paths, stars, and Magic Tree rewards)? Your sky time and sound settings stay safe.';
+  }
+
+  function runClearCategory(cat) {
+    if (cat === 'homes') {
+      window.GlowState.clearHomes(state);
+      renderGarden();
+      showToast('Homes cleared');
+    } else if (cat === 'fish') {
+      window.GlowState.clearFish(state);
+      if (window.GlowPond && window.GlowPond.refreshFish) window.GlowPond.refreshFish();
+      showToast('Painted fish cleared');
+    } else if (cat === 'pottery') {
+      window.GlowState.clearPottery(state);
+      renderGarden();
+      showToast('Pottery shelf cleared');
+    } else if (cat === 'stars') {
+      window.GlowState.clearStars(state);
+      showToast('Game stars cleared');
+    } else if (cat === 'tree') {
+      window.GlowState.clearTreeRewards(state);
+      renderGarden();
+      showToast('Magic Tree reset');
+    } else {
+      state = window.GlowState.resetAll();
+      renderGarden();
+      animateCamToWorld(window.GlowArt.POND_POS.x, window.GlowArt.POND_POS.y, 1.0);
+      showToast('Fresh garden ready');
+    }
+    closeSettings();
+    window.GlowAudio.playSoftPop();
+  }
+
+  function openSettings() {
+    window.GlowAudio.playSoftPop();
+    syncSettingsUI();
+    showSettingsTab('time');
+    modalSettings.classList.remove('hidden');
+  }
+  function closeSettings() {
+    if (modalSettings) modalSettings.classList.add('hidden');
+    resetClearFlow();
+  }
+
+  // Bind Settings controls
+  if (setTabTime) setTabTime.addEventListener('click', function () { window.GlowAudio.playSoftPop(); showSettingsTab('time'); });
+  if (setTabSound) setTabSound.addEventListener('click', function () { window.GlowAudio.playSoftPop(); showSettingsTab('sound'); });
+  if (setTabClear) setTabClear.addEventListener('click', function () { window.GlowAudio.playSoftPop(); showSettingsTab('clear'); });
+
+  var timePillBtns = document.querySelectorAll('[data-time-mode]');
+  for (var tp = 0; tp < timePillBtns.length; tp++) {
+    timePillBtns[tp].addEventListener('click', function (e) {
+      var mode = e.currentTarget.getAttribute('data-time-mode');
+      window.GlowState.setTimeMode(state, mode);
+      applySkyTime();
+      syncSettingsUI();
+      window.GlowAudio.playSoftPop();
+    });
+  }
+
+  function bindVolSlider(el, pctEl, key) {
+    if (!el) return;
+    el.addEventListener('input', function () {
+      var v = Math.max(0, Math.min(100, Number(el.value) || 0)) / 100;
+      if (pctEl) pctEl.textContent = Math.round(v * 100) + '%';
+      window.GlowState.setVolume(state, key, v);
+      window.GlowAudio.setVolumes(state.volumes);
+    });
+    el.addEventListener('change', function () {
+      if (key === 'music') window.GlowAudio.playGlowDropChime(1);
+      else if (key === 'sfx') window.GlowAudio.playSoftPop();
+    });
+  }
+  bindVolSlider(volNature, volNaturePct, 'nature');
+  bindVolSlider(volSfx, volSfxPct, 'sfx');
+  bindVolSlider(volMusic, volMusicPct, 'music');
+
+  if (btnSettingsMute) {
+    btnSettingsMute.addEventListener('click', function () {
+      state.muted = !state.muted; window.GlowState.save(state); applyMuteUI();
+      if (!state.muted) window.GlowAudio.playSoftPop();
+    });
+  }
+
+  var clearCatBtns = document.querySelectorAll('[data-clear-cat]');
+  for (var cc = 0; cc < clearCatBtns.length; cc++) {
+    clearCatBtns[cc].addEventListener('click', function (e) {
+      pendingClearCat = e.currentTarget.getAttribute('data-clear-cat');
+      window.GlowAudio.playSoftPop();
+      if (clearStep1Text) clearStep1Text.textContent = getClearMessage(pendingClearCat);
+      if (clearGrid) clearGrid.classList.add('hidden');
+      if (clearSafeNote) clearSafeNote.classList.add('hidden');
+      if (confirmStep1) confirmStep1.classList.remove('hidden');
+      if (confirmStep2) confirmStep2.classList.add('hidden');
+    });
+  }
+  if (btnClearCancel1) btnClearCancel1.addEventListener('click', function () { window.GlowAudio.playSoftPop(); resetClearFlow(); });
+  if (btnClearNext) btnClearNext.addEventListener('click', function () {
+    window.GlowAudio.playSoftPop();
+    if (confirmStep1) confirmStep1.classList.add('hidden');
+    if (confirmStep2) confirmStep2.classList.remove('hidden');
+  });
+  if (btnClearCancel2) btnClearCancel2.addEventListener('click', function () { window.GlowAudio.playSoftPop(); resetClearFlow(); });
+  if (btnClearFinal) btnClearFinal.addEventListener('click', function () {
+    if (!pendingClearCat) return;
+    runClearCategory(pendingClearCat);
+  });
+
+  // 2D drag + smooth gliding + Pinch-to-Zoom + Long-press suppression on the garden (NEVER triggers accidental taps!)
+  function clearHoldTimer() { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } }
   if (gardenScene) {
     gardenScene.addEventListener('pointerdown', function (e) {
       if (currentScreen !== 'garden') return;
       stopGlide();
+      clearHoldTimer();
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 1) {
         didMoveOrPinch = false;
+        didHold = false;
         dragStartX = e.clientX; dragStartY = e.clientY;
         dragStartCamX = camX; dragStartCamY = camY;
         lastPX = e.clientX; lastPY = e.clientY; lastPT = performance.now();
         vx = 0; vy = 0;
+        holdTimer = setTimeout(function () {
+          holdTimer = null;
+          if (pointers.size === 1) didHold = true;
+        }, 440);
       } else if (pointers.size === 2) {
+        clearHoldTimer();
         didMoveOrPinch = true;
         var pts = Array.from(pointers.values());
         pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
@@ -631,6 +831,7 @@
       if (currentScreen !== 'garden' || !pointers.has(e.pointerId)) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 2) {
+        clearHoldTimer();
         var pts = Array.from(pointers.values());
         var dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
         zoom = Math.max(minZoom, Math.min(maxZoom, pinchStartZoom * (dist / pinchStartDist)));
@@ -643,6 +844,7 @@
       }
       var dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
       if (Math.hypot(dx, dy) > 10) {
+        clearHoldTimer();
         didMoveOrPinch = true;
         gardenScene.classList.add('dragging');
         if (!hintDismissed && dragHint) { hintDismissed = true; dragHint.classList.add('fade-out'); }
@@ -658,12 +860,13 @@
     });
 
     function endPtr(e) {
+      clearHoldTimer();
       pointers.delete(e.pointerId);
       if (pointers.size === 0) {
         gardenScene.classList.remove('dragging');
-        if (didMoveOrPinch) {
-          startGlide();
-          setTimeout(function () { didMoveOrPinch = false; }, 70);
+        if (didMoveOrPinch || didHold) {
+          if (didMoveOrPinch) startGlide();
+          setTimeout(function () { didMoveOrPinch = false; didHold = false; }, 90);
         }
       }
     }
@@ -675,12 +878,12 @@
     if (hasRenderedGarden) layoutGardenWorld();
   });
 
-  // Gently enter / restore true fullscreen inside the installed Android app on tap (zero extra buttons!)
+  // Gently enter / restore true fullscreen inside the installed Android app on tap
   var audioUnlockedOnce = false;
   function handleTapAudioAndFullscreen() {
     if (!audioUnlockedOnce) {
       audioUnlockedOnce = true;
-      if (!state.muted) { window.GlowAudio.unlock(); window.GlowAudio.setMood(currentScreen); }
+      if (!state.muted && !document.hidden) { window.GlowAudio.unlock(); window.GlowAudio.setMood(currentScreen); }
     }
     var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) ||
                        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
@@ -717,16 +920,24 @@
   if (modalReward) modalReward.addEventListener('click', function (e) { if (e.target === modalReward) modalReward.classList.add('hidden'); });
   btnCloseSettings.addEventListener('click', function () { window.GlowAudio.playSoftPop(); closeSettings(); });
   modalSettings.addEventListener('click', function (e) { if (e.target === modalSettings) closeSettings(); });
-  btnAskReset.addEventListener('click', function () { window.GlowAudio.playSoftPop(); settingsMain.classList.add('hidden'); settingsConfirm.classList.remove('hidden'); });
-  btnCancelReset.addEventListener('click', function () { window.GlowAudio.playSoftPop(); settingsConfirm.classList.add('hidden'); settingsMain.classList.remove('hidden'); });
-  btnConfirmReset.addEventListener('click', function () {
-    state = window.GlowState.resetAll(); closeSettings(); renderGarden();
-    animateCamToWorld(window.GlowArt.POND_POS.x, window.GlowArt.POND_POS.y, 1.0);
-    window.GlowAudio.playSoftPop(); showToast('Fresh garden ready');
-  });
   btnBack.addEventListener('click', function () { window.GlowAudio.playSoftPop(); goBackToGarden(); });
 
+  // Phone back gesture goes cleanly back ONE screen (closing any open popup first!)
   window.addEventListener('popstate', function (e) {
+    if (modalSettings && !modalSettings.classList.contains('hidden')) {
+      closeSettings();
+      if (window.history && window.history.pushState) { try { window.history.pushState({ screen: currentScreen }, '', '#' + currentScreen); } catch (err) {} }
+      return;
+    }
+    if (modalTree && !modalTree.classList.contains('hidden')) {
+      closeTreeModal();
+      if (window.history && window.history.pushState) { try { window.history.pushState({ screen: currentScreen }, '', '#' + currentScreen); } catch (err) {} }
+      return;
+    }
+    if (currentScreen === 'homes' && window.GlowHomes && window.GlowHomes.closeModal && window.GlowHomes.closeModal()) {
+      if (window.history && window.history.pushState) { try { window.history.pushState({ screen: currentScreen }, '', '#' + currentScreen); } catch (err) {} }
+      return;
+    }
     var target = (e.state && e.state.screen) ? e.state.screen : 'garden';
     if (target !== 'pond' && target !== 'homes' && target !== 'pottery' && target !== 'sky') target = 'garden';
     if (target !== currentScreen) showScreen(target, false);
